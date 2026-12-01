@@ -1,6 +1,8 @@
 package net.chaolux.vanilladelight.common.crafting;
 
 import com.google.gson.JsonObject;
+import net.chaolux.vanilladelight.api.furniture.FurnitureMaterial;
+import net.chaolux.vanilladelight.common.furniture.FurnitureDefinitions;
 import net.chaolux.vanilladelight.common.item.ModularCuttingBoardItem;
 import net.chaolux.vanilladelight.common.tag.ModTags;
 import net.chaolux.vanilladelight.registry.crafting.ModRecipeSerializers;
@@ -111,6 +113,7 @@ public class ModularCuttingBoardRecipe implements CraftingRecipe, IShapedRecipe<
             if(itemStack.is(ModTags.Items.EXCLUDE_MODULAR_CUTTING_BOARD_MATERIALS)) return null;
             if(!(itemStack.getItem() instanceof BlockItem blockItem)) return null;
             Block blocks=blockItem.getBlock();
+            if(!FurnitureMaterial.material(FurnitureDefinitions.MODULAR_CUTTING_BOARD,blocks.defaultBlockState()) || itemStack.getTagElement("BlockEntityTag") != null) return null;
             if(block == null) {
                 block=blocks;
             } else if (block != blocks) {

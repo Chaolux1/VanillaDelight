@@ -1,7 +1,10 @@
 package net.chaolux.vanilladelight.common.block.entity;
 
 import net.chaolux.vanilladelight.api.furniture.FurnitureDefintion;
+import net.chaolux.vanilladelight.api.furniture.FurnitureMaterial;
 import net.chaolux.vanilladelight.api.furniture.FurnitureRegistry;
+import net.chaolux.vanilladelight.api.furniture.virtual.VirtualBlock;
+import net.chaolux.vanilladelight.api.furniture.virtual.VirtualBlockEntity;
 import net.chaolux.vanilladelight.common.block.ModularContainerFurnitureBlock;
 import net.chaolux.vanilladelight.common.furniture.*;
 import net.chaolux.vanilladelight.registry.block.ModBlockEntityTypes;
@@ -12,6 +15,7 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -21,10 +25,14 @@ import net.minecraftforge.client.model.data.ModelProperty;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
+import java.util.List;
+import java.util.Map;
 
 public class FurnitureBlockEntity extends BlockEntity implements FurnitureAppearanceHolder {
     public static final ModelProperty<FurnitureRenderData> RENDER_DATA=new ModelProperty<>();
     private final FurnitureAppearance furnitureAppearance;
+    private final VirtualBlockEntity virtualBlockEntity=new VirtualBlockEntity(this);
+    private boolean value;
 
     public FurnitureBlockEntity(BlockPos blockPos, BlockState blockState) {
         this(ModBlockEntityTypes.FURNITURE.get(),blockPos,blockState);
@@ -35,32 +43,18 @@ public class FurnitureBlockEntity extends BlockEntity implements FurnitureAppear
         this.furnitureAppearance=new FurnitureAppearance(this.resolveDefinition(blockState));
     }
 
-    public FurnitureAppearance getFurnitureAppearance() {
-        return this.furnitureAppearance;
-    }
-
-    public boolean setMaterial(String string,BlockState blockState) {
-        if (!this.furnitureAppearance.setMaterial(string,blockState)) return false;
-        this.syncAppearance();
-        return true;
-    }
-
-    public String cycleStyle() {
-        String string=this.furnitureAppearance.cycleStyle();
-        this.syncAppearance();
-        return string;
-    }
-
     @Override
     public void load(CompoundTag compoundTag) {
         super.load(compoundTag);
         if(compoundTag.contains("Furniture", Tag.TAG_COMPOUND)) this.furnitureAppearance.load(compoundTag.getCompound("Furniture"),this.resolveDefinition(this.getBlockState()));
+        this.virtualBlockEntity.load(compoundTag.getCompound("VirtualEntity"));
     }
 
     @Override
     public CompoundTag getUpdateTag() {
         CompoundTag compoundTag=new CompoundTag();
         compoundTag.put("Furniture",this.furnitureAppearance.save());
+        compoundTag.put("VirtualEntity",this.virtualBlockEntity.saveClient());
         return compoundTag;
     }
 
@@ -80,6 +74,7 @@ public class FurnitureBlockEntity extends BlockEntity implements FurnitureAppear
     public void handleUpdateTag(CompoundTag compoundTag) {
         if(compoundTag.contains("Furniture",Tag.TAG_COMPOUND)) {
             this.furnitureAppearance.load(compoundTag.getCompound("Furniture"),this.resolveDefinition(this.getBlockState()));
+            this.virtualBlockEntity.loadClient(compoundTag.getCompound("VirtualEntity"));
             this.refreshClientModel();
         }
     }
@@ -87,7 +82,27 @@ public class FurnitureBlockEntity extends BlockEntity implements FurnitureAppear
     @Override
     public @NotNull ModelData getModelData() {
         boolean open=this.getBlockState().hasProperty(ModularContainerFurnitureBlock.OPEN) && this.getBlockState().getValue(ModularContainerFurnitureBlock.OPEN);
-        return ModelData.builder().with(RENDER_DATA,this.furnitureAppearance.renderData(open)).build();
+        return ModelData.builder().with(RENDER_DATA,this.virtualBlockEntity.furnitureRenderData(open)).build();
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag compoundTag) {
+        super.saveAdditional(compoundTag);
+        compoundTag.put("Furniture",this.furnitureAppearance.save());
+        compoundTag.put("VirtualEntity",this.virtualBlockEntity.save());
+
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if(this.level != null && this.level.isClientSide) this.refreshClientModel();
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        this.virtualBlockEntity.handle();
+        super.onChunkUnloaded();
     }
 
     protected FurnitureDefintion resolveDefinition(BlockState blockState) {
@@ -122,18 +137,6 @@ public class FurnitureBlockEntity extends BlockEntity implements FurnitureAppear
         return true;
     }
 
-    @Override
-    protected void saveAdditional(CompoundTag compoundTag) {
-        super.saveAdditional(compoundTag);
-        compoundTag.put("Furniture",this.furnitureAppearance.save());
-    }
-
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        if(this.level != null && this.level.isClientSide) this.refreshClientModel();
-    }
-
     private void refreshClientModel() {
         this.requestModelDataUpdate();
         if(this.level == null || !this.level.isClientSide) return;
@@ -143,12 +146,79 @@ public class FurnitureBlockEntity extends BlockEntity implements FurnitureAppear
 
     public void dropInstallMaterial() {
         if(this.level == null || this.level.isClientSide) return;
-        for (MaterialState materialState : this.furnitureAppearance.installMaterial().values()) {
-            ItemStack itemStack=materialState.toItemStack();
-            if(itemStack.isEmpty()) continue;
-            Containers.dropItemStack(this.level,this.worldPosition.getX() + 0.5,this.worldPosition.getY() + 0.5,this.worldPosition.getZ() + 0.5,itemStack);
+        for(Map.Entry<String,MaterialState> stringMaterialStateEntry : this.furnitureAppearance.installMaterial().entrySet()) {
+            List<ItemStack> itemStackList=this.virtualBlockEntity.dropItems(stringMaterialStateEntry.getKey(),stringMaterialStateEntry.getValue(),!this.value);
+            this.virtualBlockEntity.remove(stringMaterialStateEntry.getKey());
+            dropItems(itemStackList);
+        }
+        for(VirtualBlock virtualBlock : this.virtualBlockEntity.virtualBlockCollection()) {
+            List<ItemStack> itemStackList=this.virtualBlockEntity.dropItems(virtualBlock.string(),virtualBlock.materialState(),!this.value);
+            this.virtualBlockEntity.remove(virtualBlock.string());
+            dropItems(itemStackList);
         }
         this.furnitureAppearance.clearInstallMaterial();
         this.setChanged();
+    }
+
+    public FurnitureAppearance getFurnitureAppearance() {
+        return this.furnitureAppearance;
+    }
+
+    public boolean setMaterial(String string,BlockState blockState) {
+        return replaceMaterial(string,blockState,true);
+    }
+
+    public String cycleStyle() {
+        String string=this.furnitureAppearance.cycleStyle();
+        this.syncAppearance();
+        return string;
+    }
+
+    public VirtualBlockEntity virtualBlockEntity() {
+        return this.virtualBlockEntity;
+    }
+
+    public boolean replaceMaterial(String string,BlockState blockState,boolean value) {
+        if(this.furnitureAppearance.isLocked() || !this.furnitureAppearance.definition().defaultMaterialState().containsKey(string) || !FurnitureMaterial.material(this.furnitureAppearance.id(),blockState)) return false;
+        MaterialState materialState=this.furnitureAppearance.material(string);
+        boolean current=this.furnitureAppearance.isInstallMaterial(string);
+        VirtualBlock virtualBlock=this.virtualBlockEntity.get(string);
+        List<ItemStack> itemStackList=List.of();
+        if(virtualBlock != null && virtualBlock.isChest() && (!current || !virtualBlock.materialState().equals(materialState))) return false;
+        if(current && MaterialState.from(blockState).equals(materialState)) return false;
+        if(current && this.level != null && !this.level.isClientSide) {
+            try {
+                itemStackList=this.virtualBlockEntity.dropItems(string,materialState,value);
+            } catch (RuntimeException runtimeException) {
+                return false;
+            }
+        }
+        if(!this.furnitureAppearance.setMaterial(string,blockState)) return false;
+        this.virtualBlockEntity.remove(string);
+        if(this.level != null && !this.level.isClientSide) {
+            dropItems(itemStackList);
+            this.virtualBlockEntity.resolve(string);
+        }
+        this.syncAppearance();
+        return true;
+    }
+
+    public void sync() {
+        this.syncAppearance();
+    }
+
+    public void setValue(boolean data) {
+        this.value=data;
+    }
+
+    public static void tick(Level level,BlockPos blockPos,BlockState blockState,FurnitureBlockEntity furnitureBlockEntity) {
+        furnitureBlockEntity.virtualBlockEntity.tick();
+    }
+
+    private void dropItems(List<ItemStack> itemStackList) {
+        if(this.level == null || this.level.isClientSide) return;
+        for(ItemStack itemStack : itemStackList) {
+            if(!itemStack.isEmpty()) Containers.dropItemStack(this.level,this.worldPosition.getX() + 0.5,this.worldPosition.getY() + 0.5,this.worldPosition.getZ() + 0.5,itemStack);
+        }
     }
 }

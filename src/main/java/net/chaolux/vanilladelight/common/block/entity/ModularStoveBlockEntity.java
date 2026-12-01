@@ -1,6 +1,7 @@
 package net.chaolux.vanilladelight.common.block.entity;
 
 import net.chaolux.vanilladelight.api.furniture.FurnitureDefintion;
+import net.chaolux.vanilladelight.api.furniture.FurnitureMaterial;
 import net.chaolux.vanilladelight.api.furniture.FurnitureRegistry;
 import net.chaolux.vanilladelight.common.furniture.FurnitureAppearance;
 import net.chaolux.vanilladelight.common.furniture.FurnitureAppearanceHolder;
@@ -35,6 +36,7 @@ public class ModularStoveBlockEntity extends CommonStoveBlockEntity implements F
 
     @Override
     public boolean setMaterial(String string,BlockState blockState) {
+        if(this.level != null && !this.level.isClientSide && !FurnitureMaterial.material(this.furnitureApperance.definition().id(),blockState)) return false;
         if(!this.furnitureApperance.setMaterial(string,blockState)) return false;
         this.syncAppearance();
         return true;

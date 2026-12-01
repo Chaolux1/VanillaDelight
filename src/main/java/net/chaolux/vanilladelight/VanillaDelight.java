@@ -1,6 +1,7 @@
 package net.chaolux.vanilladelight;
 
 import com.mojang.logging.LogUtils;
+import net.chaolux.vanilladelight.api.furniture.virtual.VirtualMenuNetwork;
 import net.chaolux.vanilladelight.client.renderer.CookingPotRenderer;
 import net.chaolux.vanilladelight.client.renderer.CommonStoveRenderer;
 import net.chaolux.vanilladelight.common.furniture.FurnitureDefinitions;
@@ -50,11 +51,12 @@ public class VanillaDelight
         MinecraftForge.EVENT_BUS.addListener(FurnitureReloadEvents::addReloadListener);
         modEventBus.addListener(this::addCreative);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event)
     {
-
+        event.enqueueWork(VirtualMenuNetwork::register);
     }
 
     private void addCreative(BuildCreativeModeTabContentsEvent event)

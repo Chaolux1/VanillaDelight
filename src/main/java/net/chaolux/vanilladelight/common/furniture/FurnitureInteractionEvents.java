@@ -1,6 +1,7 @@
 package net.chaolux.vanilladelight.common.furniture;
 
 import net.chaolux.vanilladelight.common.block.ModularFurnitureBlock;
+import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -24,10 +25,11 @@ public class FurnitureInteractionEvents {
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         if(!event.getEntity().isShiftKeyDown()) return;
         BlockEntity blockEntity=event.getLevel().getBlockEntity(event.getPos());
-        if(!(blockEntity instanceof FurnitureAppearanceHolder)) return;
+        if(!(blockEntity instanceof FurnitureAppearanceHolder furnitureAppearanceHolder)) return;
         ItemStack itemStack=event.getItemStack();
-        boolean material=itemStack.getItem() instanceof BlockItem;
-        boolean wax=itemStack.canPerformAction(ToolActions.AXE_WAX_OFF);
+        if(itemStack.getItem() instanceof BlockItem && FurnitureInteractionHandler.isFunctions(blockEntity,event.getHitVec())) return;
+        boolean material=!furnitureAppearanceHolder.isAppearanceLocked() && itemStack.getItem() instanceof BlockItem && FurnitureInteractionHandler.resolveSection(blockEntity.getBlockState(),event.getPos(),event.getHitVec(),furnitureAppearanceHolder.getFurnitureAppearance(),furnitureAppearanceHolder.getFurnitureAppearance().definition()).isPresent();
+        boolean wax=furnitureAppearanceHolder.isAppearanceLocked() && (itemStack.getItem() instanceof AxeItem || itemStack.canPerformAction(ToolActions.AXE_WAX_OFF) || itemStack.canPerformAction(ToolActions.AXE_SCRAPE));
         if(!material && !wax) return;
         event.setUseBlock(Event.Result.ALLOW);
         event.setUseItem(Event.Result.DENY);

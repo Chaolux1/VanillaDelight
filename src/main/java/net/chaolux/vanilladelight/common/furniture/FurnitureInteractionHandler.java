@@ -2,8 +2,10 @@ package net.chaolux.vanilladelight.common.furniture;
 
 import net.chaolux.vanilladelight.Config;
 import net.chaolux.vanilladelight.api.furniture.FurnitureDefintion;
+import net.chaolux.vanilladelight.api.furniture.FurnitureMaterial;
 import net.chaolux.vanilladelight.api.furniture.FurnitureRegistry;
 import net.chaolux.vanilladelight.api.furniture.FurnitureSection;
+import net.chaolux.vanilladelight.api.furniture.virtual.VirtualBlock;
 import net.chaolux.vanilladelight.common.block.ModularFurnitureBlock;
 import net.chaolux.vanilladelight.common.block.entity.FurnitureBlockEntity;
 import net.minecraft.client.resources.model.Material;
@@ -104,24 +106,25 @@ public class FurnitureInteractionHandler {
         String string = furnitureSection.material();
         boolean alreadyInstall = furnitureAppearance.isInstallMaterial(string);
         if (furnitureBlockEntity.isAppearanceLocked()) {
-            if (!player.isShiftKeyDown()) return InteractionResult.PASS;
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.PASS;
         }
+        if(player.isShiftKeyDown() && isFunctions(level.getBlockEntity(blockPos),blockHitResult)) return InteractionResult.PASS;
         if (alreadyInstall && furnitureBlockEntity.canSneakToReplace() && !player.isShiftKeyDown()) return InteractionResult.PASS;
         if(alreadyInstall && !player.isShiftKeyDown() && !furnitureBlockEntity.canReplaceMaterial()) return InteractionResult.PASS;
         BlockState state = materialState(blockItem, itemStack);
         MaterialState materialState = MaterialState.from(state);
         MaterialState oldMaterial = furnitureAppearance.material(string);
-        if (materialState.equals(oldMaterial)) return InteractionResult.sidedSuccess(level.isClientSide);
+        if (alreadyInstall && materialState.equals(oldMaterial)) return InteractionResult.sidedSuccess(level.isClientSide);
         if (!level.isClientSide) {
-            if (!isAllowMaterial(level, blockPos, state)) {
+            if (!isAllowMaterial(level, blockPos, state) || !FurnitureMaterial.material(furnitureAppearance.id(),state) || itemStack.getTagElement("BlockEntityTag") != null) {
                 player.displayClientMessage(Component.translatable("message.vanilladelight.furniture.invalid_material"), true);
                 return InteractionResult.CONSUME;
             }
-            if (furnitureBlockEntity.setMaterial(string, state)) {
+            boolean value=furnitureBlockEntity instanceof FurnitureBlockEntity furnitureBlock ? furnitureBlock.replaceMaterial(string,state,!player.getAbilities().instabuild) : furnitureBlockEntity.setMaterial(string,state);
+            if (value) {
                 if (!player.getAbilities().instabuild) {
                     itemStack.shrink(1);
-                    if (alreadyInstall) {
+                    if (alreadyInstall && !(furnitureBlockEntity instanceof FurnitureBlockEntity)) {
                         ItemStack stack = oldMaterial.toItemStack();
                         if (!stack.isEmpty()) Containers.dropItemStack(level, blockPos.getX() + 0.5, blockPos.getY() + 0.5, blockPos.getZ() + 0.5, stack);
                     }
@@ -144,10 +147,12 @@ public class FurnitureInteractionHandler {
         return materialState.state();
     }
 
-    private static Optional<FurnitureSection> resolveSection(BlockState blockState,BlockPos blockPos,BlockHitResult blockHitResult,FurnitureAppearance furnitureAppearance,FurnitureDefintion furnitureDefintion) {
+    public static Optional<FurnitureSection> resolveSection(BlockState blockState,BlockPos blockPos,BlockHitResult blockHitResult,FurnitureAppearance furnitureAppearance,FurnitureDefintion furnitureDefintion) {
         Vec3 vec3=blockHitResult.getLocation().subtract(blockPos.getX(),blockPos.getY(),blockPos.getZ());
+        double value=1.0E-6;
+        Vec3 vec4=new Vec3(Math.max(value,Math.min(1 - value,vec3.x)),Math.max(0,Math.min(1 - value,vec3.y)),Math.max(value,Math.min(1 - value,vec3.z)));
         Direction direction=blockState.hasProperty(BlockStateProperties.HORIZONTAL_FACING) ? blockState.getValue(BlockStateProperties.HORIZONTAL_FACING) : Direction.NORTH;
-        return SECTION_RESOLVER.resolve(furnitureDefintion,furnitureAppearance.style(),vec3,direction);
+        return SECTION_RESOLVER.resolve(furnitureDefintion,furnitureAppearance.style(),vec4,direction);
     }
 
     private static boolean isAllowMaterial(Level level,BlockPos blockPos,BlockState blockState) {
@@ -155,5 +160,15 @@ public class FurnitureInteractionHandler {
         if(blockState.getBlock() instanceof FurnitureDefintionProvider) return false;
         if(Config.ALLOW_NON_FULL_BLOCK_MATERIAL.get()) return true;
         return Block.isShapeFullBlock(blockState.getCollisionShape(level,blockPos));
+    }
+
+    public static boolean isFunctions(BlockEntity blockEntity,BlockHitResult blockHitResult) {
+        if(blockHitResult.getDirection() != Direction.UP) return false;
+        if(!(blockEntity instanceof FurnitureBlockEntity furnitureBlockEntity)) return false;
+        FurnitureAppearance furnitureAppearance=furnitureBlockEntity.getFurnitureAppearance();
+        Optional<FurnitureSection> furnitureSectionOptional=resolveSection(blockEntity.getBlockState(),blockEntity.getBlockPos(),blockHitResult,furnitureAppearance,furnitureAppearance.definition());
+        if(furnitureSectionOptional.isEmpty() || !furnitureSectionOptional.get().functions()) return false;
+        VirtualBlock virtualBlock=furnitureBlockEntity.virtualBlockEntity().get(furnitureSectionOptional.get().material());
+        return virtualBlock != null && furnitureBlockEntity.virtualBlockEntity().isValue(virtualBlock);
     }
 }

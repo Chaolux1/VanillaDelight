@@ -49,7 +49,7 @@ public class ModularStoveBlock extends CommonStoveBlock implements FurnitureDefi
     @Override
     public InteractionResult use(BlockState blockState,Level level,BlockPos blockPos,Player player,InteractionHand interactionHand,BlockHitResult blockHitResult) {
         InteractionResult interactionResult=FurnitureInteractionHandler.use(blockState,level,blockPos,player,interactionHand,blockHitResult);
-        if(interactionResult.consumesAction()) return interactionResult;
+        if(interactionResult != InteractionResult.PASS) return interactionResult;
         return super.use(blockState,level,blockPos,player,interactionHand,blockHitResult);
     }
 

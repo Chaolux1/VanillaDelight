@@ -74,6 +74,7 @@ public record MaterialState(ResourceLocation resourceLocation, Map<String,String
         BlockState blockState=this.state();
         ItemStack itemStack=new ItemStack(blockState.getBlock());
         if(itemStack.isEmpty() || itemStack.is(Items.AIR)) return ItemStack.EMPTY;
+        if(blockState == blockState.getBlock().defaultBlockState()) return itemStack;
         CompoundTag compoundTag=new CompoundTag();
         this.properties.forEach(compoundTag::putString);
         if(!compoundTag.isEmpty()) itemStack.addTagElement("BlockStateTag",compoundTag);

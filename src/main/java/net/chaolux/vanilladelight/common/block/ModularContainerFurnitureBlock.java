@@ -1,16 +1,19 @@
 package net.chaolux.vanilladelight.common.block;
 
+import net.chaolux.vanilladelight.api.furniture.FurnitureSection;
+import net.chaolux.vanilladelight.api.furniture.virtual.VirtualBlockInteractionHandler;
 import net.chaolux.vanilladelight.common.block.entity.FurnitureContainerBlockEntity;
+import net.chaolux.vanilladelight.common.furniture.FurnitureAppearance;
 import net.chaolux.vanilladelight.common.furniture.FurnitureInteractionHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -21,6 +24,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 import javax.annotation.Nullable;
+import java.util.Optional;
 
 public class ModularContainerFurnitureBlock extends ModularFurnitureBlock {
     public static final BooleanProperty OPEN=BooleanProperty.create("open");
@@ -39,7 +43,14 @@ public class ModularContainerFurnitureBlock extends ModularFurnitureBlock {
     @Override
     public InteractionResult use(BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand hand, BlockHitResult blockHitResult) {
         InteractionResult interactionResult= FurnitureInteractionHandler.use(blockState,level,blockPos,player,hand,blockHitResult);
-        if(interactionResult.consumesAction()) return interactionResult;
+        if(interactionResult != InteractionResult.PASS) return interactionResult;
+        BlockEntity entity=level.getBlockEntity(blockPos);
+        if(entity instanceof FurnitureContainerBlockEntity furnitureContainerBlockEntity) {
+            FurnitureAppearance furnitureAppearance=furnitureContainerBlockEntity.getFurnitureAppearance();
+            Optional<FurnitureSection> furnitureSectionOptional=FurnitureInteractionHandler.resolveSection(blockState,blockPos,blockHitResult,furnitureAppearance,furnitureAppearance.definition());
+            if(furnitureSectionOptional.isPresent() && furnitureSectionOptional.get().functions()) return VirtualBlockInteractionHandler.interactionResult(furnitureContainerBlockEntity,furnitureSectionOptional.get().material(),player,hand,blockHitResult);
+        }
+        if(player.getItemInHand(hand).getItem() instanceof BlockItem) return InteractionResult.PASS;
         if(!level.isClientSide) {
             BlockEntity blockEntity=level.getBlockEntity(blockPos);
             if(blockEntity instanceof MenuProvider menuProvider) player.openMenu(menuProvider);

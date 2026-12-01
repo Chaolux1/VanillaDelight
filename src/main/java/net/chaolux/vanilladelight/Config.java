@@ -22,7 +22,7 @@ public class Config
     static final ForgeConfigSpec SPEC;
 
     static {
-        BUILDER.push("furniture");
+        BUILDER.push("Furniture");
         ALLOW_NON_FULL_BLOCK_MATERIAL=BUILDER.comment("Allows slabs, stairs, rods, grindstones, fences and other non full blocks to be use as furniture materials.").define("allowNonFullBlockMaterial",true);
         FILL_TRANSPARENT_MATERIAL_GAPS=BUILDER.comment("Adds opaque underlay below textures of non full blocks. Glass blocks are exclude.").define("fillTransparentMaterialGaps",true);
         BUILDER.pop();

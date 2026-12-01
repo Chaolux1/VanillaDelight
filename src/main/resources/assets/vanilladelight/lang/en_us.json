@@ -164,6 +164,7 @@
   "message.vanilladelight.furniture.style": "Style: %s",
   "message.vanilladelight.furniture.same_material": "This material is already install",
   "message.vanilladelight.furniture.invalid_material": "This material is not full block",
+  "message.vanilladelight.furniture.invalid_virtual": "This material is not functionality",
   "message.vanilladelight.modular_cutting_board.same_pattern": "This pattern is already applied",
   "message.vanilladelight.modular_cutting_board.pattern": "Pattern applied: %s",
 

@@ -1,8 +1,11 @@
 package net.chaolux.vanilladelight.common.block;
 
 import net.chaolux.vanilladelight.api.furniture.FurnitureRegistry;
+import net.chaolux.vanilladelight.api.furniture.FurnitureSection;
+import net.chaolux.vanilladelight.api.furniture.virtual.VirtualBlockInteractionHandler;
 import net.chaolux.vanilladelight.common.block.entity.FurnitureBlockEntity;
 import net.chaolux.vanilladelight.common.furniture.*;
+import net.chaolux.vanilladelight.registry.block.ModBlockEntityTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -14,7 +17,8 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -24,7 +28,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import javax.annotation.Nullable;
-import java.util.ResourceBundle;
+import java.util.Optional;
 
 public class ModularFurnitureBlock extends BaseEntityBlock implements FurnitureDefintionProvider {
     public static final DirectionProperty FACING= BlockStateProperties.HORIZONTAL_FACING;
@@ -74,7 +78,14 @@ public class ModularFurnitureBlock extends BaseEntityBlock implements FurnitureD
 
     @Override
     public InteractionResult use(BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand hand, BlockHitResult blockHitResult) {
-        return FurnitureInteractionHandler.use(blockState,level,blockPos,player,hand,blockHitResult);
+        InteractionResult interactionResult=FurnitureInteractionHandler.use(blockState,level,blockPos,player,hand,blockHitResult);
+        if(interactionResult != InteractionResult.PASS) return interactionResult;
+        if(level.getBlockEntity(blockPos) instanceof FurnitureBlockEntity furnitureBlockEntity) {
+            FurnitureAppearance furnitureAppearance=furnitureBlockEntity.getFurnitureAppearance();
+            Optional<FurnitureSection> furnitureSectionOptional=FurnitureInteractionHandler.resolveSection(blockState,blockPos,blockHitResult,furnitureAppearance,furnitureAppearance.definition());
+            if(furnitureSectionOptional.isPresent() && furnitureSectionOptional.get().functions()) return VirtualBlockInteractionHandler.interactionResult(furnitureBlockEntity,furnitureSectionOptional.get().material(),player,hand,blockHitResult);
+        }
+        return interactionResult;
     }
 
     @Nullable
@@ -85,13 +96,22 @@ public class ModularFurnitureBlock extends BaseEntityBlock implements FurnitureD
 
     @Override
     public void playerWillDestroy(Level level,BlockPos blockPos,BlockState blockState,Player player) {
-        if(!level.isClientSide && !player.getAbilities().instabuild) {
-            BlockEntity blockEntity=level.getBlockEntity(blockPos);
-            if(blockEntity instanceof FurnitureBlockEntity furnitureBlockEntity) {
-                furnitureBlockEntity.dropInstallMaterial();
-            }
-        }
-
+        if(!level.isClientSide && level.getBlockEntity(blockPos) instanceof FurnitureBlockEntity furnitureBlockEntity) furnitureBlockEntity.setValue(player.getAbilities().instabuild);
         super.playerWillDestroy(level,blockPos,blockState,player);
+    }
+
+    @Override
+    @Nullable
+    public <T extends BlockEntity>BlockEntityTicker<T> getTicker(Level level, BlockState blockState, BlockEntityType<T> tBlockEntityType) {
+        if(level.isClientSide || tBlockEntityType != ModBlockEntityTypes.FURNITURE.get()) return null;
+        return (world,blockPos,state,blockEntityType) -> {
+            if(blockEntityType instanceof FurnitureBlockEntity furnitureBlockEntity) FurnitureBlockEntity.tick(world,blockPos,state,furnitureBlockEntity);
+        };
+    }
+
+    @Override
+    public void onRemove(BlockState blockState,Level level,BlockPos blockPos,BlockState state,boolean value) {
+        if(!blockState.is(state.getBlock()) && !level.isClientSide && level.getBlockEntity(blockPos) instanceof FurnitureBlockEntity furnitureBlockEntity) furnitureBlockEntity.dropInstallMaterial();
+        super.onRemove(blockState,level,blockPos,state,value);
     }
 }
