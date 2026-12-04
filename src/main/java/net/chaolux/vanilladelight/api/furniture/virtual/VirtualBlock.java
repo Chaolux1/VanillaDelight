@@ -1,6 +1,7 @@
 package net.chaolux.vanilladelight.api.furniture.virtual;
 
 import com.mojang.logging.LogUtils;
+import net.chaolux.vanilladelight.api.furniture.behavior.VirtualBehaviorRegistry;
 import net.chaolux.vanilladelight.common.block.entity.FurnitureBlockEntity;
 import net.chaolux.vanilladelight.common.furniture.MaterialState;
 import net.minecraft.core.BlockPos;
@@ -22,7 +23,7 @@ import java.util.function.Supplier;
 
 public class VirtualBlock {
     private static final Logger LOGGER= LogUtils.getLogger();
-    private final FurnitureBlockEntity furnitureBlockEntity;
+    private final VirtualBehaviorRegistry virtualBehaviorRegistry;
     private final String string;
     private final MaterialState materialState;
     private BlockState blockState;
@@ -33,8 +34,14 @@ public class VirtualBlock {
     private boolean current;
     private boolean fail;
     private boolean syncValue;
+    private boolean virtual;
+    private boolean load;
     public VirtualBlock(FurnitureBlockEntity furnitureBlockEntity,String string,MaterialState materialState) {
-        this.furnitureBlockEntity=furnitureBlockEntity;
+       this((VirtualBehaviorRegistry)furnitureBlockEntity,string,materialState);
+    }
+
+    public VirtualBlock(VirtualBehaviorRegistry virtualBehaviorRegistry,String string,MaterialState materialState) {
+        this.virtualBehaviorRegistry=virtualBehaviorRegistry;
         this.string=string;
         this.materialState=materialState;
         this.blockState=state(materialState.state());
@@ -48,8 +55,8 @@ public class VirtualBlock {
         return blockState;
     }
 
-    public FurnitureBlockEntity furnitureBlockEntity() {
-        return furnitureBlockEntity;
+    public VirtualBehaviorRegistry virtualBehaviorRegistry() {
+        return virtualBehaviorRegistry;
     }
 
     public String string() {
@@ -62,11 +69,11 @@ public class VirtualBlock {
 
     @Nullable
     public Level level() {
-        return furnitureBlockEntity.getLevel();
+        return virtualBehaviorRegistry.level();
     }
 
     public BlockPos blockPos() {
-        return furnitureBlockEntity.getBlockPos();
+        return virtualBehaviorRegistry.blockPos();
     }
 
     public BlockState blockState() {
@@ -126,7 +133,7 @@ public class VirtualBlock {
 
     public void setChanged(boolean data) {
         if(data) syncValue=true;
-        if(level() != null && !level().isClientSide) VirtualBlockBuilder.getVirtualBlockThreadLocal(furnitureBlockEntity::setChanged);
+        if(level() != null && !level().isClientSide) VirtualBlockBuilder.getVirtualBlockThreadLocal(virtualBehaviorRegistry::setChange);
     }
 
     public boolean setSyncValue() {
@@ -172,20 +179,35 @@ public class VirtualBlock {
     }
 
     public boolean menu() {
-        if(value) return menu;
+       return isMenu(false);
+    }
+
+    public boolean isVirtual() {
+        return virtual;
+    }
+
+    public boolean isMenu(boolean data) {
+        if(value && (!data || (virtual && (!(blockState.getBlock() instanceof EntityBlock) || blockEntity != null)))) return data || menu;
         if(fail || level() == null) return false;
         if(!BuiltInRegistries.BLOCK.containsKey(materialState.resourceLocation())) return false;
         try {
             getVirtualBlockThreadLocal(this::setBlockEntity);
-            menu=menuProvider() != null;
-            if(menu && blockEntity != null) {
-                getVirtualBlockThreadLocal(blockEntity::onLoad);
-            } else if(!menu && blockEntity != null) {
-                blockEntity.setRemoved();
-                blockEntity=null;
+            menu = menuProvider() != null;
+            if (data && blockState.getBlock() instanceof EntityBlock && blockEntity == null) return false;
+            if ((menu || data) && blockEntity != null) {
+                if (!load) {
+                    getVirtualBlockThreadLocal(blockEntity::onLoad);
+                    load = true;
+                }
+            } else if (!menu && blockEntity != null) {
+                if (virtual || compoundTag != null) getCompoundTag();
+                getVirtualBlockThreadLocal(blockEntity::setRemoved);
+                blockEntity = null;
+                load = false;
             }
-            value=true;
-            return menu;
+            virtual |= data;
+            value = true;
+            return data || menu;
         } catch (Throwable throwable) {
             fail(throwable);
             return false;
@@ -229,28 +251,36 @@ public class VirtualBlock {
         tag.put("VirtualMaterialState",materialState.save());
         tag.put("VirtualBlockState",MaterialState.from(blockState).save());
         tag.putBoolean("Fail",fail);
+        tag.putBoolean("Virtual",virtual);
         CompoundTag tags=getCompoundTag();
         if(tags != null) tag.put("VirtualEntity",tags);
         return tag;
     }
 
-    public static VirtualBlock load(FurnitureBlockEntity furnitureBlockEntity,String string,CompoundTag tag) {
-        VirtualBlock virtualBlock=new VirtualBlock(furnitureBlockEntity,string,MaterialState.load(tag.getCompound("VirtualMaterialState")));
+    public static VirtualBlock load(VirtualBehaviorRegistry virtualBehaviorRegistry,String string,CompoundTag tag) {
+        VirtualBlock virtualBlock=new VirtualBlock(virtualBehaviorRegistry,string,MaterialState.load(tag.getCompound("VirtualMaterialState")));
         MaterialState state=MaterialState.load(tag.getCompound("VirtualBlockState"));
         if(state.resourceLocation().equals(virtualBlock.materialState.resourceLocation())) virtualBlock.blockState=state.state();
         if(tag.contains("VirtualEntity", Tag.TAG_COMPOUND)) virtualBlock.compoundTag=tag.getCompound("VirtualEntity").copy();
         virtualBlock.fail=tag.getBoolean("Fail");
+        virtualBlock.virtual=tag.getBoolean("Virtual");
         return virtualBlock;
     }
 
-    public CompoundTag saveClient() {
+    public static VirtualBlock load(FurnitureBlockEntity furnitureBlockEntity,String string,CompoundTag tag) {
+        return load((VirtualBehaviorRegistry)furnitureBlockEntity,string,tag);
+    }
+
+        public CompoundTag saveClient() {
         CompoundTag tag=new CompoundTag();
         tag.put("VirtualMaterialState",materialState.save());
         tag.put("VirtualBlockState",MaterialState.from(blockState).save());
+        tag.putBoolean( "Menu",menu);
         return tag;
     }
 
     public void loadClient(CompoundTag compoundTag) {
+        menu=compoundTag.getBoolean("Menu");
         BlockState state=MaterialState.load(compoundTag.getCompound("VirtualBlockState")).state();
         if(state.getBlock() == blockState.getBlock()) setState(state);
         setCurrent(true);

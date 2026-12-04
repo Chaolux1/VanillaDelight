@@ -1,5 +1,6 @@
 package net.chaolux.vanilladelight.api.furniture.virtual;
 
+import net.chaolux.vanilladelight.api.furniture.behavior.VirtualBehaviorRegistry;
 import net.chaolux.vanilladelight.common.block.entity.FurnitureBlockEntity;
 import net.chaolux.vanilladelight.common.mixin.ServerPlayerAccessor;
 import net.minecraft.network.chat.Component;
@@ -12,37 +13,43 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.phys.BlockHitResult;
 
 public class VirtualBlockInteractionHandler {
-    public static InteractionResult interactionResult(FurnitureBlockEntity furnitureBlockEntity, String string, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult) {
-        if(furnitureBlockEntity.getLevel() == null || player.isShiftKeyDown()) return InteractionResult.PASS;
-        VirtualBlock virtualBlock=furnitureBlockEntity.virtualBlockEntity().resolve(string);
-        if(virtualBlock == null || !virtualBlock.isCurrent()) return InteractionResult.PASS;
-        if(furnitureBlockEntity.getLevel().isClientSide) return InteractionResult.SUCCESS;
-        if(!(player instanceof ServerPlayer serverPlayer) || !furnitureBlockEntity.virtualBlockEntity().isValue(virtualBlock)) return InteractionResult.PASS;
+    public static InteractionResult interactionResult(VirtualBehaviorRegistry virtualBehaviorRegistry, String string, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult) {
+        if (virtualBehaviorRegistry.level() == null || player.isShiftKeyDown()) return InteractionResult.PASS;
+        VirtualBlock virtualBlock = virtualBehaviorRegistry.virtualBlockEntity().resolve(string);
+        if (virtualBlock == null || !virtualBlock.isCurrent() || !virtualBlock.isMenu()) return InteractionResult.PASS;
+        if (virtualBehaviorRegistry.level().isClientSide) return InteractionResult.SUCCESS;
+        if (!(player instanceof ServerPlayer serverPlayer) || !virtualBehaviorRegistry.virtualBlockEntity().isValue(virtualBlock))
+            return InteractionResult.PASS;
         try {
-            if(serverPlayer.containerMenu != serverPlayer.inventoryMenu) serverPlayer.closeContainer();
-            serverPlayer.connection.send(ClientboundBlockEntityDataPacket.create(furnitureBlockEntity));
-            AbstractContainerMenu abstractContainerMenu=serverPlayer.containerMenu;
-            int value=((ServerPlayerAccessor)serverPlayer).vanilladelight$containerCounter() % 100 + 1;
+            if (serverPlayer.containerMenu != serverPlayer.inventoryMenu) serverPlayer.closeContainer();
+            serverPlayer.connection.send(ClientboundBlockEntityDataPacket.create(virtualBehaviorRegistry.setBlockEntity()));
+            AbstractContainerMenu abstractContainerMenu = serverPlayer.containerMenu;
+            int value = ((ServerPlayerAccessor) serverPlayer).vanilladelight$containerCounter() % 100 + 1;
             InteractionResult interactionResult;
-            VirtualMenuNetwork.start(serverPlayer,virtualBlock,value);
+            VirtualMenuNetwork.start(serverPlayer, virtualBlock, value);
             try {
-                interactionResult=virtualBlock.setVirtualBlockThreadLocal(() -> virtualBlock.blockState().use(furnitureBlockEntity.getLevel(),player,interactionHand,blockHitResult));
+                interactionResult = virtualBlock.setVirtualBlockThreadLocal(() -> virtualBlock.blockState().use(virtualBehaviorRegistry.level(), player, interactionHand, blockHitResult));
             } finally {
                 VirtualMenuNetwork.previous(serverPlayer);
             }
-            if(serverPlayer.containerMenu != abstractContainerMenu && serverPlayer.containerMenu != serverPlayer.inventoryMenu) VirtualMenu.set(serverPlayer.containerMenu,virtualBlock);
+            if (serverPlayer.containerMenu != abstractContainerMenu && serverPlayer.containerMenu != serverPlayer.inventoryMenu)
+                VirtualMenu.set(serverPlayer.containerMenu, virtualBlock);
             virtualBlock.setChanged(false);
-            furnitureBlockEntity.virtualBlockEntity().sync();
+            virtualBehaviorRegistry.virtualBlockEntity().sync();
             return interactionResult;
         } catch (Throwable throwable) {
             virtualBlock.fail(throwable);
-            if(serverPlayer.containerMenu != serverPlayer.inventoryMenu) {
-                VirtualMenu.set(serverPlayer.containerMenu,virtualBlock);
+            if (serverPlayer.containerMenu != serverPlayer.inventoryMenu) {
+                VirtualMenu.set(serverPlayer.containerMenu, virtualBlock);
                 serverPlayer.closeContainer();
             }
-            furnitureBlockEntity.virtualBlockEntity().sync();
-            player.displayClientMessage(Component.translatable("message.vanilladelight.furniture.invalid_virtual"),true);
+            virtualBehaviorRegistry.virtualBlockEntity().sync();
+            player.displayClientMessage(Component.translatable("message.vanilladelight.furniture.invalid_virtual"), true);
             return InteractionResult.CONSUME;
         }
+    }
+
+    public static InteractionResult interactionResult(FurnitureBlockEntity furnitureBlockEntity, String string, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult) {
+        return interactionResult((VirtualBehaviorRegistry)furnitureBlockEntity,string,player,interactionHand,blockHitResult);
     }
 }

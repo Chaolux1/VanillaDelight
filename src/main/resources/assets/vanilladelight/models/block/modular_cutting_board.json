@@ -6,6 +6,11 @@
     "particle": "minecraft:block/oak_planks",
     "surface_template": "vanilladelight:block/cutting_board/surface_template",
     "surface_pixel": "vanilladelight:block/cutting_board/surface_pixel",
+    "surface_horizontal": "vanilladelight:block/cutting_board/surface_horizontal",
+    "surface_vertical": "vanilladelight:block/cutting_board/surface_vertical",
+    "surface_squares": "vanilladelight:block/cutting_board/surface_squares",
+    "surface_herringbone": "vanilladelight:block/cutting_board/surface_herringbone",
+    "surface_patchwork": "vanilladelight:block/cutting_board/surface_patchwork",
 
     "spiral_pattern": "vanilladelight:block/cutting_board_patterns/spiral_pattern",
     "frame_pattern": "vanilladelight:block/cutting_board_patterns/frame_pattern",

@@ -48,7 +48,12 @@ public class ModularContainerFurnitureBlock extends ModularFurnitureBlock {
         if(entity instanceof FurnitureContainerBlockEntity furnitureContainerBlockEntity) {
             FurnitureAppearance furnitureAppearance=furnitureContainerBlockEntity.getFurnitureAppearance();
             Optional<FurnitureSection> furnitureSectionOptional=FurnitureInteractionHandler.resolveSection(blockState,blockPos,blockHitResult,furnitureAppearance,furnitureAppearance.definition());
-            if(furnitureSectionOptional.isPresent() && furnitureSectionOptional.get().functions()) return VirtualBlockInteractionHandler.interactionResult(furnitureContainerBlockEntity,furnitureSectionOptional.get().material(),player,hand,blockHitResult);
+            if(furnitureSectionOptional.isPresent()) {
+                String string=furnitureSectionOptional.get().material();
+                InteractionResult result=furnitureContainerBlockEntity.behaviorBlockEntity().use(string,player,hand,blockHitResult);
+                if(result != InteractionResult.PASS) return result;
+                if(furnitureSectionOptional.get().functions()) return VirtualBlockInteractionHandler.interactionResult(furnitureContainerBlockEntity,string,player,hand,blockHitResult);
+            }
         }
         if(player.getItemInHand(hand).getItem() instanceof BlockItem) return InteractionResult.PASS;
         if(!level.isClientSide) {

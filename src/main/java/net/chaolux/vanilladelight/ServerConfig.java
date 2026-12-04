@@ -18,6 +18,7 @@ public class ServerConfig {
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> BLACKLIST;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> WHITELIST;
     public static final List<String> DEFAULT_BLOCK_FUNCTIONS_BLACKLIST;
+    public static final ForgeConfigSpec.BooleanValue ENABLE_BLOCK_BEHAVIOR;
     public static final ForgeConfigSpec SPEC;
 
     static {
@@ -31,6 +32,7 @@ public class ServerConfig {
         BUILDER.pop();
         BUILDER.push("Functional");
         ENABLE_BLOCK_FUNCTIONS=BUILDER.define("enableBlockFunctions",true);
+        ENABLE_BLOCK_BEHAVIOR=BUILDER.define("enableBlockBehavior",true);
         WHITELIST_USE=BUILDER.comment("When true only whitelist is use").define("whitelistUse",false);
         BLACKLIST=set("blacklist",DEFAULT_BLOCK_FUNCTIONS_BLACKLIST);
         WHITELIST=set("whitelist",List.of());

@@ -17,14 +17,14 @@ public class FurnitureModelCache {
     private final Map<Key, List<BakedQuad>> cache=new ConcurrentHashMap<>();
 
     public List<BakedQuad> bakedQuadList(FurnitureRenderData renderData, Direction direction, @Nullable Direction facing, @Nullable RenderType renderType, Supplier<List<BakedQuad>> listSupplier) {
-        return this.cache.computeIfAbsent(new Key(renderData,direction,facing,renderType),key -> List.copyOf(listSupplier.get()));
+        return this.cache.computeIfAbsent(new Key(renderData,direction,facing,renderType,FurnitureRenderLayers.getValue()),key -> FurnitureRenderLayers.get(key.value(),() -> List.copyOf(listSupplier.get())));
     }
 
     public void clear() {
         this.cache.clear();
     }
 
-    private record Key(FurnitureRenderData renderData,Direction direction,@Nullable Direction facing,@Nullable RenderType renderType) {
+    private record Key(FurnitureRenderData renderData,Direction direction,@Nullable Direction facing,@Nullable RenderType renderType,float value) {
 
     }
 }

@@ -83,7 +83,12 @@ public class ModularFurnitureBlock extends BaseEntityBlock implements FurnitureD
         if(level.getBlockEntity(blockPos) instanceof FurnitureBlockEntity furnitureBlockEntity) {
             FurnitureAppearance furnitureAppearance=furnitureBlockEntity.getFurnitureAppearance();
             Optional<FurnitureSection> furnitureSectionOptional=FurnitureInteractionHandler.resolveSection(blockState,blockPos,blockHitResult,furnitureAppearance,furnitureAppearance.definition());
-            if(furnitureSectionOptional.isPresent() && furnitureSectionOptional.get().functions()) return VirtualBlockInteractionHandler.interactionResult(furnitureBlockEntity,furnitureSectionOptional.get().material(),player,hand,blockHitResult);
+            if(furnitureSectionOptional.isPresent()) {
+                String string=furnitureSectionOptional.get().material();
+                InteractionResult result=furnitureBlockEntity.behaviorBlockEntity().use(string,player,hand,blockHitResult);
+                if(result != InteractionResult.PASS) return result;
+                if(furnitureSectionOptional.get().functions()) return VirtualBlockInteractionHandler.interactionResult(furnitureBlockEntity,string,player,hand,blockHitResult);
+            }
         }
         return interactionResult;
     }

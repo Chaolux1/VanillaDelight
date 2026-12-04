@@ -26,7 +26,7 @@ public class VirtualMenu {
     }
 
     public static boolean is(VirtualBlock virtualBlock, Player player) {
-        return virtualBlock.level() == player.level() && player.distanceToSqr(virtualBlock.blockPos().getX() + 0.5,virtualBlock.blockPos().getY() + 0.5,virtualBlock.blockPos().getZ() + 0.5) <= 64 && virtualBlock.furnitureBlockEntity().virtualBlockEntity().isValue(virtualBlock);
+        return virtualBlock.level() == player.level() && player.distanceToSqr(virtualBlock.blockPos().getX() + 0.5,virtualBlock.blockPos().getY() + 0.5,virtualBlock.blockPos().getZ() + 0.5) <= 64 && virtualBlock.virtualBehaviorRegistry().virtualBlockEntity().isValue(virtualBlock);
     }
 
     public static boolean isMenu(AbstractContainerMenu abstractContainerMenu,Player player) {

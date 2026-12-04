@@ -1,5 +1,6 @@
 package net.chaolux.vanilladelight.client.model.modularcuttingboard;
 
+import net.chaolux.vanilladelight.client.model.furniture.FurnitureRenderLayers;
 import net.chaolux.vanilladelight.client.model.furniture.TextureFillPattern;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -60,7 +61,7 @@ public class CuttingBoardQuadBuilder {
     }
 
     private static BakedQuad createWithUv(Direction direction,float a0,float b0,float a1,float b1,float plane,float offset,TextureAtlasSprite textureAtlasSprite,int tint,float shade,float u0,float v0,float u1,float v1) {
-        Vertex[] vertices=vertices(direction,a0,b0,a1,b1,plane,offset,u0,v0,u1,v1);
+        Vertex[] vertices=vertices(direction,a0,b0,a1,b1,plane, FurnitureRenderLayers.offset(offset),u0,v0,u1,v1);
         int[] vertexData=new int[32];
         int color=color(tint,shade);
         int normal=packNormal(direction);

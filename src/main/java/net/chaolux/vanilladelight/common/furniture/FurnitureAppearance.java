@@ -3,6 +3,7 @@ package net.chaolux.vanilladelight.common.furniture;
 import net.chaolux.vanilladelight.api.furniture.FurnitureDefintion;
 import net.chaolux.vanilladelight.api.furniture.FurnitureDefintionBuilder;
 import net.chaolux.vanilladelight.api.furniture.FurnitureRegistry;
+import net.chaolux.vanilladelight.common.block.CuttingBoardSurface;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -17,7 +18,8 @@ public class FurnitureAppearance {
     private boolean locked;
     private final Map<String, MaterialState> materials=new LinkedHashMap<>();
     private final Set<String> installMaterial=new LinkedHashSet<>();
-
+    private CuttingBoardSurface cuttingBoardSurface=CuttingBoardSurface.DEFAULT;
+    private boolean material;
     public FurnitureAppearance(FurnitureDefintion defintion) {
         this.reset(defintion);
     }
@@ -93,7 +95,10 @@ public class FurnitureAppearance {
     }
 
     public FurnitureRenderData renderData(boolean open) {
-        return new FurnitureRenderData(this.id,this.style,this.materials,open);
+        Set<String> stringSet=new LinkedHashSet<>(this.definition().defaultMaterialState().keySet());
+        stringSet.removeAll(this.installMaterial);
+        if(FurnitureDefinitions.MODULAR_CUTTING_BOARD.equals(id) && material) stringSet.remove("body");
+        return new FurnitureRenderData(this.id,this.style,this.materials,open,cuttingBoardSurface,stringSet);
     }
 
     public CompoundTag save() {
@@ -109,6 +114,10 @@ public class FurnitureAppearance {
             installTag.putBoolean(string,true);
         }
         compoundTag.put("InstallMaterial",installTag);
+        if(FurnitureDefinitions.MODULAR_CUTTING_BOARD.equals(id)) {
+            compoundTag.putString("CuttingBoardSurface",cuttingBoardSurface.id());
+            compoundTag.putBoolean("CuttingBoardMaterial",material);
+        }
         return compoundTag;
         }
         public void load(CompoundTag compoundTag,FurnitureDefintion defintion) {
@@ -139,12 +148,18 @@ public class FurnitureAppearance {
         } else {
             this.oldMaterial(defintions);
         }
+        if(FurnitureDefinitions.MODULAR_CUTTING_BOARD.equals(this.id)) {
+            this.cuttingBoardSurface=CuttingBoardSurface.boardSurface(compoundTag.getString("CuttingBoardSurface"));
+            this.material=compoundTag.contains("CuttingBoardMaterial",Tag.TAG_BYTE) ? compoundTag.getBoolean("CuttingBoardMaterial") : compoundTag.getCompound("Materials").contains("body",Tag.TAG_COMPOUND);
+        }
     }
 
     private void reset(FurnitureDefintion defintion) {
         this.id=defintion.id();
         this.style=defintion.defaultStyle();
         this.locked=false;
+        this.cuttingBoardSurface=CuttingBoardSurface.DEFAULT;
+        this.material=false;
         this.materials.clear();
         this.materials.putAll(defintion.defaultMaterialState());
         this.installMaterial.clear();
@@ -171,6 +186,16 @@ public class FurnitureAppearance {
         if(style == null || !this.definition().styles().containsKey(style)) return false;
         if(this.style.equals(style)) return false;
         this.style=style;
+        return true;
+    }
+
+    public CuttingBoardSurface cuttingBoardSurface() {
+        return cuttingBoardSurface;
+    }
+
+    public boolean setSurface(CuttingBoardSurface cuttingBoardSurface) {
+        if(locked || !FurnitureDefinitions.MODULAR_CUTTING_BOARD.equals(id) || this.cuttingBoardSurface == cuttingBoardSurface) return false;
+        this.cuttingBoardSurface=Objects.requireNonNull(cuttingBoardSurface);
         return true;
     }
 

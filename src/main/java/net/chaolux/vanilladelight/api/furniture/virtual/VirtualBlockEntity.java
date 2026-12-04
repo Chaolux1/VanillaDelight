@@ -1,6 +1,7 @@
 package net.chaolux.vanilladelight.api.furniture.virtual;
 
 import net.chaolux.vanilladelight.api.furniture.FurnitureMaterial;
+import net.chaolux.vanilladelight.api.furniture.behavior.VirtualBehaviorRegistry;
 import net.chaolux.vanilladelight.common.block.entity.FurnitureBlockEntity;
 import net.chaolux.vanilladelight.common.furniture.FurnitureAppearance;
 import net.chaolux.vanilladelight.common.furniture.FurnitureRenderData;
@@ -16,26 +17,34 @@ import org.jetbrains.annotations.Nullable;
 import java.util.*;
 
 public class VirtualBlockEntity {
-    private final FurnitureBlockEntity furnitureBlockEntity;
+    private final VirtualBehaviorRegistry virtualBehaviorRegistry;
     private final Map<String,VirtualBlock> stringVirtualBlockMap=new LinkedHashMap<>();
     private boolean value;
     public VirtualBlockEntity(FurnitureBlockEntity furnitureBlockEntity) {
-        this.furnitureBlockEntity=furnitureBlockEntity;
+        this((VirtualBehaviorRegistry)furnitureBlockEntity);
+    }
+
+    public VirtualBlockEntity(VirtualBehaviorRegistry virtualBehaviorRegistry) {
+        this.virtualBehaviorRegistry=virtualBehaviorRegistry;
     }
 
     private boolean functions(String string) {
-        FurnitureAppearance furnitureAppearance=furnitureBlockEntity.getFurnitureAppearance();
+        FurnitureAppearance furnitureAppearance=virtualBehaviorRegistry.getFurnitureAppearance();
         return furnitureAppearance.definition().sections().stream().anyMatch(furnitureSection -> furnitureSection.functions() && furnitureSection.material().equals(string) && (furnitureSection.styles().isEmpty() || furnitureSection.styles().contains(furnitureAppearance.style())));
     }
 
     private boolean isInstallMaterial(VirtualBlock virtualBlock) {
-        FurnitureAppearance furnitureAppearance=furnitureBlockEntity.getFurnitureAppearance();
+        FurnitureAppearance furnitureAppearance=virtualBehaviorRegistry.getFurnitureAppearance();
         return furnitureAppearance.isInstallMaterial(virtualBlock.string()) && virtualBlock.materialState().equals(furnitureAppearance.material(virtualBlock.string()));
     }
 
     public boolean isValue(VirtualBlock virtualBlock) {
-        Level level=furnitureBlockEntity.getLevel();
-        return level != null && !furnitureBlockEntity.isRemoved() && stringVirtualBlockMap.get(virtualBlock.string()) == virtualBlock && virtualBlock.isCurrent() && !virtualBlock.isFail() && functions(virtualBlock.string()) && isInstallMaterial(virtualBlock) && (level.isClientSide || FurnitureMaterial.functions(virtualBlock.blockState())) && VirtualBlockBuilder.getVirtualBlockThreadLocal(() -> level.hasChunkAt(furnitureBlockEntity.getBlockPos()) && level.getBlockEntity(furnitureBlockEntity.getBlockPos()) == furnitureBlockEntity);
+        Level level=virtualBehaviorRegistry.level();
+        return level != null && !virtualBehaviorRegistry.remove() && stringVirtualBlockMap.get(virtualBlock.string()) == virtualBlock && virtualBlock.isCurrent() && !virtualBlock.isFail() && (level.isClientSide || (functions(virtualBlock.string()) && virtualBlock.isMenu()) || virtualBehaviorRegistry.behaviorBlockEntity().register(virtualBlock.string())) && isInstallMaterial(virtualBlock) && (level.isClientSide || FurnitureMaterial.functions(virtualBlock.blockState())) && VirtualBlockBuilder.getVirtualBlockThreadLocal(() -> level.hasChunkAt(virtualBehaviorRegistry.blockPos()) && level.getBlockEntity(virtualBehaviorRegistry.blockPos()) == virtualBehaviorRegistry.setBlockEntity());
+    }
+
+    private boolean isVirtual(String string) {
+        return functions(string) || virtualBehaviorRegistry.behaviorBlockEntity().register(string);
     }
 
     @Nullable
@@ -49,34 +58,34 @@ public class VirtualBlockEntity {
 
     @Nullable
     public VirtualBlock resolve(String string) {
-        Level level=furnitureBlockEntity.getLevel();
+        Level level=virtualBehaviorRegistry.level();
         if(level == null || level.isClientSide) return stringVirtualBlockMap.get(string);
-        FurnitureAppearance furnitureAppearance=furnitureBlockEntity.getFurnitureAppearance();
-        if(!functions(string) || !furnitureAppearance.isInstallMaterial(string)) return null;
+        FurnitureAppearance furnitureAppearance=virtualBehaviorRegistry.getFurnitureAppearance();
+        if(!isVirtual(string) || !furnitureAppearance.isInstallMaterial(string)) return null;
         MaterialState materialState=furnitureAppearance.material(string);
         if(materialState == null || !FurnitureMaterial.functions(materialState.state())) return null;
-        VirtualBlock virtualBlock=stringVirtualBlockMap.computeIfAbsent(string,strings -> new VirtualBlock(furnitureBlockEntity,strings,materialState));
+        VirtualBlock virtualBlock=stringVirtualBlockMap.computeIfAbsent(string,strings -> new VirtualBlock(virtualBehaviorRegistry,strings,materialState));
         if(!virtualBlock.materialState().equals(materialState) || virtualBlock.isFail()) return null;
-        if(!virtualBlock.menu()) return null;
+        if(!virtualBlock.isMenu(virtualBehaviorRegistry.behaviorBlockEntity().register(string))) return null;
         virtualBlock.setCurrent(true);
         return virtualBlock;
     }
 
     public void tick() {
-        Level level=furnitureBlockEntity.getLevel();
+        Level level=virtualBehaviorRegistry.level();
         if(level == null || level.isClientSide) return;
-        FurnitureAppearance furnitureAppearance=furnitureBlockEntity.getFurnitureAppearance();
+        FurnitureAppearance furnitureAppearance=virtualBehaviorRegistry.getFurnitureAppearance();
         for(String string : furnitureAppearance.installMaterial().keySet()) {
-            if(functions(string)) resolve(string);
+            if(isVirtual(string)) resolve(string);
         }
         for (VirtualBlock virtualBlock : stringVirtualBlockMap.values()) {
-            if(!functions(virtualBlock.string()) || !isInstallMaterial(virtualBlock) || !FurnitureMaterial.functions(virtualBlock.blockState())) {
+            if(!isVirtual(virtualBlock.string()) || !isInstallMaterial(virtualBlock) || !FurnitureMaterial.functions(virtualBlock.blockState()) || (!virtualBlock.isMenu() && !virtualBehaviorRegistry.behaviorBlockEntity().register(virtualBlock.string()))) {
                 if(virtualBlock.isCurrent()) {
                     VirtualMenu.close(virtualBlock);
                     virtualBlock.setCurrent(false);
                 }
             } else {
-                virtualBlock.tick();
+                if(virtualBehaviorRegistry.behaviorBlockEntity().register(virtualBlock.string()) ? virtualBehaviorRegistry.behaviorBlockEntity().ticker(virtualBlock.string()) : functions(virtualBlock.string()) && virtualBlock.isMenu()) virtualBlock.tick();
             }
             if(virtualBlock.isFail()) VirtualMenu.close(virtualBlock);
             value |= virtualBlock.setSyncValue();
@@ -85,12 +94,12 @@ public class VirtualBlockEntity {
     }
 
     public void sync() {
-        Level level=furnitureBlockEntity.getLevel();
+        Level level=virtualBehaviorRegistry.level();
         if(level == null || level.isClientSide) return;
         for(VirtualBlock virtualBlock : stringVirtualBlockMap.values()) value |= virtualBlock.setSyncValue();
         if(value) {
             value=false;
-            furnitureBlockEntity.sync();
+            virtualBehaviorRegistry.sync();
         }
     }
 
@@ -137,7 +146,7 @@ public class VirtualBlockEntity {
     public CompoundTag save() {
         CompoundTag compoundTag=new CompoundTag();
         stringVirtualBlockMap.forEach(((string, virtualBlock) -> {
-            if(virtualBlock.isMenu() || virtualBlock.isChest() || virtualBlock.isFail()) compoundTag.put(string,virtualBlock.save());
+            if(virtualBlock.isMenu() || virtualBlock.isChest() || virtualBlock.isFail() || virtualBlock.isCurrent() || virtualBlock.isVirtual()) compoundTag.put(string,virtualBlock.save());
         }));
         return compoundTag;
     }
@@ -145,7 +154,7 @@ public class VirtualBlockEntity {
     public void load(CompoundTag compoundTag) {
         clear();
         for(String string : compoundTag.getAllKeys()) {
-            if(compoundTag.contains(string, Tag.TAG_COMPOUND)) stringVirtualBlockMap.put(string,VirtualBlock.load(furnitureBlockEntity,string,compoundTag.getCompound(string)));
+            if(compoundTag.contains(string, Tag.TAG_COMPOUND)) stringVirtualBlockMap.put(string,VirtualBlock.load(virtualBehaviorRegistry,string,compoundTag.getCompound(string)));
         }
     }
 
@@ -168,7 +177,7 @@ public class VirtualBlockEntity {
             VirtualBlock virtualBlock=stringVirtualBlockMap.get(string);
             if(virtualBlock == null || !virtualBlock.materialState().equals(materialState)) {
                 remove(string);
-                virtualBlock=new VirtualBlock(furnitureBlockEntity,string,materialState);
+                virtualBlock=new VirtualBlock(virtualBehaviorRegistry,string,materialState);
                 stringVirtualBlockMap.put(string,virtualBlock);
             }
             virtualBlock.loadClient(tag);
@@ -176,12 +185,12 @@ public class VirtualBlockEntity {
     }
 
     public FurnitureRenderData furnitureRenderData(boolean data) {
-        FurnitureRenderData furnitureRenderData=furnitureBlockEntity.getFurnitureAppearance().renderData(data);
+        FurnitureRenderData furnitureRenderData=virtualBehaviorRegistry.getFurnitureAppearance().renderData(data);
         Map<String,MaterialState> stringMaterialStateMap=new LinkedHashMap<>(furnitureRenderData.materialStateMap());
         for(VirtualBlock virtualBlock : stringVirtualBlockMap.values()) {
             if(virtualBlock.isCurrent()) stringMaterialStateMap.put(virtualBlock.string(),MaterialState.from(virtualBlock.blockState()));
         }
-        return new FurnitureRenderData(furnitureRenderData.id(),furnitureRenderData.style(),stringMaterialStateMap,furnitureRenderData.open());
+        return new FurnitureRenderData(furnitureRenderData.id(),furnitureRenderData.style(),stringMaterialStateMap,furnitureRenderData.open(),furnitureRenderData.cuttingBoardSurface(),furnitureRenderData.stringSet());
     }
 
     public List<ItemStack> dropItems(String string, MaterialState materialState, boolean data) {

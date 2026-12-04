@@ -5,6 +5,7 @@ import net.chaolux.vanilladelight.api.furniture.FurnitureDefintion;
 import net.chaolux.vanilladelight.api.furniture.FurnitureMaterial;
 import net.chaolux.vanilladelight.api.furniture.FurnitureRegistry;
 import net.chaolux.vanilladelight.api.furniture.FurnitureSection;
+import net.chaolux.vanilladelight.api.furniture.behavior.VirtualBehaviorRegistry;
 import net.chaolux.vanilladelight.api.furniture.virtual.VirtualBlock;
 import net.chaolux.vanilladelight.common.block.ModularFurnitureBlock;
 import net.chaolux.vanilladelight.common.block.entity.FurnitureBlockEntity;
@@ -120,11 +121,11 @@ public class FurnitureInteractionHandler {
                 player.displayClientMessage(Component.translatable("message.vanilladelight.furniture.invalid_material"), true);
                 return InteractionResult.CONSUME;
             }
-            boolean value=furnitureBlockEntity instanceof FurnitureBlockEntity furnitureBlock ? furnitureBlock.replaceMaterial(string,state,!player.getAbilities().instabuild) : furnitureBlockEntity.setMaterial(string,state);
+            boolean value=furnitureBlockEntity instanceof VirtualBehaviorRegistry virtualBehaviorRegistry ? virtualBehaviorRegistry.material(string,state,!player.getAbilities().instabuild) : furnitureBlockEntity.setMaterial(string,state);
             if (value) {
                 if (!player.getAbilities().instabuild) {
                     itemStack.shrink(1);
-                    if (alreadyInstall && !(furnitureBlockEntity instanceof FurnitureBlockEntity)) {
+                    if (alreadyInstall && !(furnitureBlockEntity instanceof VirtualBehaviorRegistry)) {
                         ItemStack stack = oldMaterial.toItemStack();
                         if (!stack.isEmpty()) Containers.dropItemStack(level, blockPos.getX() + 0.5, blockPos.getY() + 0.5, blockPos.getZ() + 0.5, stack);
                     }

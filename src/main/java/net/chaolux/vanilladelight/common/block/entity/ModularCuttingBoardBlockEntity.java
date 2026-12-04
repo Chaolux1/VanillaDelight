@@ -123,4 +123,10 @@ public class ModularCuttingBoardBlockEntity extends CommonCuttingBoardBlockEntit
         BlockState blockState=this.getBlockState();
         this.level.sendBlockUpdated(this.worldPosition,blockState,blockState,Block.UPDATE_ALL);
     }
+
+    public boolean isSurface(boolean value) {
+        if(!this.isEmpty() || !this.furnitureAppearance.setSurface(this.furnitureAppearance.cuttingBoardSurface().previous(value))) return false;
+        this.syncAppearance();
+        return true;
+    }
 }

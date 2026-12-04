@@ -2,6 +2,7 @@ package net.chaolux.vanilladelight.common.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import net.chaolux.vanilladelight.api.furniture.behavior.VirtualBehaviorRegistry;
 import net.chaolux.vanilladelight.api.furniture.virtual.VirtualBlock;
 import net.chaolux.vanilladelight.api.furniture.virtual.VirtualMenu;
 import net.chaolux.vanilladelight.api.furniture.virtual.VirtualMenuNetwork;
@@ -23,9 +24,9 @@ public class MenuTypeMixin {
         VirtualMenuNetwork.Marker marker=VirtualMenuNetwork.marker(value);
         if(marker == null) return abstractContainerMenuOperation.call(value,inventory,friendlyByteBuf);
         BlockPos blockPos=marker.blockPos();
-        if(!level.hasChunkAt(blockPos) || !(level.getBlockEntity(blockPos) instanceof FurnitureBlockEntity furnitureBlockEntity)) return abstractContainerMenuOperation.call(value,inventory,friendlyByteBuf);
-        VirtualBlock virtualBlock=furnitureBlockEntity.virtualBlockEntity().get(marker.string());
-        if(virtualBlock == null || !furnitureBlockEntity.virtualBlockEntity().isValue(virtualBlock) || !virtualBlock.setClientBlockEntity()) return abstractContainerMenuOperation.call(value,inventory,friendlyByteBuf);
+        if(!level.hasChunkAt(blockPos) || !(level.getBlockEntity(blockPos) instanceof VirtualBehaviorRegistry virtualBehaviorRegistry)) return abstractContainerMenuOperation.call(value,inventory,friendlyByteBuf);
+        VirtualBlock virtualBlock=virtualBehaviorRegistry.virtualBlockEntity().get(marker.string());
+        if(virtualBlock == null || !virtualBehaviorRegistry.virtualBlockEntity().isValue(virtualBlock) || !virtualBlock.setClientBlockEntity()) return abstractContainerMenuOperation.call(value,inventory,friendlyByteBuf);
         AbstractContainerMenu abstractContainerMenu=virtualBlock.setVirtualBlockThreadLocal(() -> abstractContainerMenuOperation.call(value,inventory,friendlyByteBuf));
         if(abstractContainerMenu != null) VirtualMenu.set(abstractContainerMenu,virtualBlock);
         return abstractContainerMenu;
