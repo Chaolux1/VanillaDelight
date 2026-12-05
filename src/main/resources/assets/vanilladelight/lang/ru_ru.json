@@ -46,7 +46,6 @@
   "block.vanilladelight.melon_pie": "Арбузный пирог",
   "block.vanilladelight.chorus_pie": "Хорусовый пирог",
   "block.vanilladelight.milky_pumpkin_block": "Молочная тыква",
-  "block.vanilladelight.pumpkin_pie": "Тыквенный пирог",
 
   "block.vanilladelight.deepslate_bricks_stove": "Кухонная плита из глубинных сланцевых кирпичей",
   "block.vanilladelight.end_stone_bricks_stove": "Кухонная плита из эндерняковых кирпичей",
@@ -85,6 +84,7 @@
   "block.vanilladelight.mangrove_cutting_board": "Мангровая разделочная доска",
   "block.vanilladelight.oak_cutting_board": "Дубовая разделочная доска",
   "block.vanilladelight.warped_cutting_board": "Искажённая разделочная доска",
+  "block.vanilladelight.spruce_cutting_board": "Еловая разделочная доска",
 
   "vanilladelight.tooltip.or": "или",
   "vanilladelight.tooltip.caramel_bottle": "Притягивает предметы",
@@ -144,6 +144,13 @@
   "style.vanilladelight.modular_cutting_board.tiles": "Плитчатый",
   "style.vanilladelight.modular_cutting_board.lines": "Линейчатый",
   "style.vanilladelight.modular_cutting_board.diamond": "Яблочный",
+  "surface.vanilladelight.modular_cutting_board.default": "Обычная",
+  "surface.vanilladelight.modular_cutting_board.horizontal": "Горизонтальная",
+  "surface.vanilladelight.modular_cutting_board.vertical": "Вертикальная",
+  "surface.vanilladelight.modular_cutting_board.squares": "В квадратик",
+  "surface.vanilladelight.modular_cutting_board.herringbone": "«Ёлочка»",
+  "surface.vanilladelight.modular_cutting_board.patchwork": "Лоскутная",
+  
   "jei.vanilladelight.modular_cutting_board.pattern": "Поставьте модульную разделочную доску, а затем нажмите ПКМ с узором разделочной доски чтобы применить его. Узор будет потрачен при применении.",
 
   "block.vanilladelight.modular_stove": "Модульная кухонная плита",
@@ -158,18 +165,20 @@
   "jei.vanilladelight.modular_stove.material": "ПКМ по переду кухонной плиты чтобы заменить материал частей. Чтобы заменить установленный материал, нажмите Shift + ПКМ с другим нужным вам блоком.",
   "jei.vanilladelight.modular_stove.style": "Shift + ПКМ с пустой рукой, чтобы изменить цвет огня",
 
-  "message.vanilladelight.modular_cabinet.material": "%1$s материал: %2$s",
+  "message.vanilladelight.modular_cabinet.material": "%1$s: %2$s",
   "message.vanilladelight.modular_cabinet.style": "Стиль: %s",
-  "message.vanilladelight.furniture.material": "%1$s материал: %2$s",
+  "message.vanilladelight.furniture.material": "%1$s: %2$s",
   "message.vanilladelight.furniture.style": "Стиль: %s",
   "message.vanilladelight.furniture.same_material": "Данный материал уже установлен",
   "message.vanilladelight.furniture.invalid_material": "Данный материал не является полным блоком",
+  "message.vanilladelight.furniture.invalid_virtual": "Данный материал не имеет функционала",
   "message.vanilladelight.modular_cutting_board.same_pattern": "Данный узор уже применён",
   "message.vanilladelight.modular_cutting_board.pattern": "Применённый узор: %s",
+  "message.vanilladelight.modular_cutting_board.surface": "Поверхность: %s",
 
   "tooltip.vanilladelight.legacy_block": "Блок Наследия",
-  "tooltip.vanilladelight.legacy_block.remove": "Будет полностью убран в версии%1$s. Текущая версия: %2$s",
-  "message.vanilladelight.legacy_warning": "Блоки, что имеют метку Блоков Наследия будут полностью убраны в версии%1$s. Ваша текущая версия это %2$s",
+  "tooltip.vanilladelight.legacy_block.remove": "Будет полностью убран в версии %1$s. Текущая версия: %2$s",
+  "message.vanilladelight.legacy_warning": "Блоки, что имеют метку Блоков Наследия будут полностью убраны в версии %1$s. Ваша текущая версия: %2$s",
 
   "item.vanilladelight.music_disc_anew": "Пластинка",
   "item.vanilladelight.music_disc_anew.desc": "Chaolux - Anew",
