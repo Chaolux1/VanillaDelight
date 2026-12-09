@@ -1,5 +1,6 @@
 package net.chaolux.vanilladelight.common.furniture;
 
+import net.chaolux.vanilladelight.api.furniture.behavior.BehaviorReloadListener;
 import net.minecraftforge.event.AddReloadListenerEvent;
 
 public class FurnitureReloadEvents {
@@ -9,5 +10,6 @@ public class FurnitureReloadEvents {
 
     public static void addReloadListener(AddReloadListenerEvent event) {
         event.addListener(new FurnitureDefintionReloadListener());
+        event.addListener(new BehaviorReloadListener());
     }
 }

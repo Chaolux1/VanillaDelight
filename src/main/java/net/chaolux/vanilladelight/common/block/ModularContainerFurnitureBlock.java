@@ -44,18 +44,23 @@ public class ModularContainerFurnitureBlock extends ModularFurnitureBlock {
     public InteractionResult use(BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand hand, BlockHitResult blockHitResult) {
         InteractionResult interactionResult= FurnitureInteractionHandler.use(blockState,level,blockPos,player,hand,blockHitResult);
         if(interactionResult != InteractionResult.PASS) return interactionResult;
+        boolean value=false;
         BlockEntity entity=level.getBlockEntity(blockPos);
         if(entity instanceof FurnitureContainerBlockEntity furnitureContainerBlockEntity) {
             FurnitureAppearance furnitureAppearance=furnitureContainerBlockEntity.getFurnitureAppearance();
             Optional<FurnitureSection> furnitureSectionOptional=FurnitureInteractionHandler.resolveSection(blockState,blockPos,blockHitResult,furnitureAppearance,furnitureAppearance.definition());
             if(furnitureSectionOptional.isPresent()) {
                 String string=furnitureSectionOptional.get().material();
+                value=string.equals("body") && furnitureAppearance.isInstallMaterial(string);
                 InteractionResult result=furnitureContainerBlockEntity.behaviorBlockEntity().use(string,player,hand,blockHitResult);
                 if(result != InteractionResult.PASS) return result;
-                if(furnitureSectionOptional.get().functions()) return VirtualBlockInteractionHandler.interactionResult(furnitureContainerBlockEntity,string,player,hand,blockHitResult);
+                if(furnitureSectionOptional.get().functions()) {
+                    InteractionResult results = VirtualBlockInteractionHandler.interactionResult(furnitureContainerBlockEntity, string, player, hand, blockHitResult);
+                    if (results != InteractionResult.PASS) return results;
+                }
             }
         }
-        if(player.getItemInHand(hand).getItem() instanceof BlockItem) return InteractionResult.PASS;
+        if(player.getItemInHand(hand).getItem() instanceof BlockItem && (player.isShiftKeyDown() || !value)) return InteractionResult.PASS;
         if(!level.isClientSide) {
             BlockEntity blockEntity=level.getBlockEntity(blockPos);
             if(blockEntity instanceof MenuProvider menuProvider) player.openMenu(menuProvider);

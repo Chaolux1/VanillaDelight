@@ -1,6 +1,7 @@
 package net.chaolux.vanilladelight.common.block;
 
 import net.chaolux.vanilladelight.api.furniture.FurnitureSection;
+import net.chaolux.vanilladelight.api.furniture.virtual.VirtualBlock;
 import net.chaolux.vanilladelight.common.block.entity.CommonStoveBlockEntity;
 import net.chaolux.vanilladelight.common.block.entity.ModularStoveBlockEntity;
 import net.chaolux.vanilladelight.common.furniture.FurnitureAppearance;
@@ -58,6 +59,10 @@ public class ModularStoveBlock extends CommonStoveBlock implements FurnitureDefi
             FurnitureAppearance furnitureAppearance=modularStoveBlockEntity.getFurnitureAppearance();
             Optional<FurnitureSection> furnitureSectionOptional=FurnitureInteractionHandler.resolveSection(blockState,blockPos,blockHitResult,furnitureAppearance,furnitureAppearance.definition());
             if(furnitureSectionOptional.isPresent()) {
+                if(level.isClientSide && !player.isShiftKeyDown() && interactionHand == InteractionHand.MAIN_HAND && blockHitResult.getDirection().getAxis().isHorizontal()) {
+                    VirtualBlock virtualBlock=modularStoveBlockEntity.virtualBlockEntity().get("body");
+                    if(virtualBlock != null && virtualBlock.isCurrent() && virtualBlock.isMenu()) return InteractionResult.SUCCESS;
+                }
                 InteractionResult result=modularStoveBlockEntity.behaviorBlockEntity().use(furnitureSectionOptional.get().material(),player,interactionHand,blockHitResult);
                 if(result != InteractionResult.PASS) return result;
             }
@@ -109,8 +114,8 @@ public class ModularStoveBlock extends CommonStoveBlock implements FurnitureDefi
         BlockEntityTicker<T> tBlockEntityTicker=super.getTicker(level,blockState,tBlockEntityType);
         if(level.isClientSide || tBlockEntityType != ModBlockEntityTypes.MODULAR_STOVE.get()) return tBlockEntityTicker;
         return (levels,blockPos,state,entityType) -> {
-            if(tBlockEntityTicker != null) tBlockEntityTicker.tick(levels,blockPos,state,entityType);
             if(entityType instanceof ModularStoveBlockEntity modularStoveBlockEntity) modularStoveBlockEntity.tick();
+            if(tBlockEntityTicker != null) tBlockEntityTicker.tick(levels,blockPos,state,entityType);
         };
     }
 

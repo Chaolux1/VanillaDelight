@@ -1,8 +1,10 @@
 package net.chaolux.vanilladelight.api.furniture.behavior;
 
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 
 import java.util.Map;
@@ -37,4 +39,11 @@ public interface ModularBehavior {
         return InteractionResult.PASS;
     }
 
+    default boolean matches(ResourceLocation resourceLocation) {
+        return true;
+    }
+
+    default ItemStack output(BehaviorBuilder behaviorBuilder,ItemStack itemStack) {
+        return itemStack;
+    }
 }

@@ -39,7 +39,7 @@ public class FurnitureInteractionEvents {
         if(!(blockEntity instanceof FurnitureAppearanceHolder furnitureAppearanceHolder)) return;
         ItemStack itemStack=event.getItemStack();
         if(itemStack.getItem() instanceof BlockItem && FurnitureInteractionHandler.isFunctions(blockEntity,event.getHitVec())) return;
-        boolean material=!furnitureAppearanceHolder.isAppearanceLocked() && itemStack.getItem() instanceof BlockItem && FurnitureInteractionHandler.resolveSection(blockEntity.getBlockState(),event.getPos(),event.getHitVec(),furnitureAppearanceHolder.getFurnitureAppearance(),furnitureAppearanceHolder.getFurnitureAppearance().definition()).isPresent();
+        boolean material=!furnitureAppearanceHolder.isAppearanceLocked() && itemStack.getItem() instanceof BlockItem && FurnitureInteractionHandler.resolveSection(blockEntity.getBlockState(),event.getPos(),event.getHitVec(),furnitureAppearanceHolder.getFurnitureAppearance(),furnitureAppearanceHolder.getFurnitureAppearance().definition()).filter(furnitureSection -> !FurnitureInteractionHandler.isBody(blockEntity.getBlockState(),furnitureSection,event.getHitVec())).isPresent();
         boolean wax=furnitureAppearanceHolder.isAppearanceLocked() && (itemStack.getItem() instanceof AxeItem || itemStack.canPerformAction(ToolActions.AXE_WAX_OFF) || itemStack.canPerformAction(ToolActions.AXE_SCRAPE));
         if(!material && !wax) return;
         event.setUseBlock(Event.Result.ALLOW);

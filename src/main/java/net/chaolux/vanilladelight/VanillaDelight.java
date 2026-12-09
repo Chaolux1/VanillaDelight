@@ -1,6 +1,7 @@
 package net.chaolux.vanilladelight;
 
 import com.mojang.logging.LogUtils;
+import net.chaolux.vanilladelight.api.furniture.behavior.BehaviorInteractions;
 import net.chaolux.vanilladelight.api.furniture.virtual.VirtualMenuNetwork;
 import net.chaolux.vanilladelight.client.renderer.CookingPotRenderer;
 import net.chaolux.vanilladelight.client.renderer.CommonStoveRenderer;
@@ -39,6 +40,7 @@ public class VanillaDelight
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
 
         FurnitureDefinitions.registered();
+        BehaviorInteractions.register();
         ModItems.ITEMS.register(modEventBus);
         ModBlocks.BLOCKS.register(modEventBus);
         ModBlockEntityTypes.TILES.register(modEventBus);

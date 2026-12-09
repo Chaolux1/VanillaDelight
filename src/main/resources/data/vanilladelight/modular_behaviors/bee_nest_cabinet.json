@@ -1,0 +1,73 @@
+{
+  "furniture": "vanilladelight:patterned_cabinet",
+  "material": {
+    "body": [
+      "minecraft:beehive",
+      "minecraft:bee_nest"
+    ],
+    "accent": "minecraft:hopper"
+  },
+  "virtual": {
+    "body": {
+      "ticker": false
+    }
+  },
+  "tick": {
+    "delay": 20,
+    "interaction": [
+      {
+        "type": "vanilladelight:get_honey_level",
+        "name": "body",
+        "radius": 2
+      },
+      {
+        "type": "vanilladelight:selector",
+        "interactions": [
+          {
+            "type": "vanilladelight:get_honey",
+            "name": "body",
+            "from": "main",
+            "to": "main",
+            "mode": "glass_bottle"
+          },
+          {
+            "type": "vanilladelight:get_honey",
+            "name": "body",
+            "from": "main",
+            "to": "main",
+            "mode": "shears"
+          }
+        ]
+      },
+      {
+        "type": "vanilladelight:conditional",
+        "conditions": [
+          {
+            "type": "vanilladelight:not",
+            "condition": {
+              "type": "vanilladelight:block_property",
+              "name": "body",
+              "property": "honey_level",
+              "value": 5
+            }
+          }
+        ],
+        "interactions": [
+          {
+            "type": "vanilladelight:bait_mob",
+            "mob": ["minecraft:bee"],
+            "radius": 16,
+            "speed": 1.0,
+            "distance": 1.5,
+            "limit": 4,
+            "duration": 40,
+            "direction": "up",
+            "bait": {
+              "type": "nectar"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

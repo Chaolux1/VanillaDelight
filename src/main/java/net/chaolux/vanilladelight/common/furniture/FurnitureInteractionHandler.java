@@ -7,6 +7,7 @@ import net.chaolux.vanilladelight.api.furniture.FurnitureRegistry;
 import net.chaolux.vanilladelight.api.furniture.FurnitureSection;
 import net.chaolux.vanilladelight.api.furniture.behavior.VirtualBehaviorRegistry;
 import net.chaolux.vanilladelight.api.furniture.virtual.VirtualBlock;
+import net.chaolux.vanilladelight.common.block.ModularContainerFurnitureBlock;
 import net.chaolux.vanilladelight.common.block.ModularFurnitureBlock;
 import net.chaolux.vanilladelight.common.block.entity.FurnitureBlockEntity;
 import net.minecraft.client.resources.model.Material;
@@ -109,7 +110,7 @@ public class FurnitureInteractionHandler {
         if (furnitureBlockEntity.isAppearanceLocked()) {
             return InteractionResult.PASS;
         }
-        if(player.isShiftKeyDown() && isFunctions(level.getBlockEntity(blockPos),blockHitResult)) return InteractionResult.PASS;
+        if(player.isShiftKeyDown() && (isFunctions(level.getBlockEntity(blockPos),blockHitResult) || isBody(blockState,furnitureSection,blockHitResult))) return InteractionResult.PASS;
         if (alreadyInstall && furnitureBlockEntity.canSneakToReplace() && !player.isShiftKeyDown()) return InteractionResult.PASS;
         if(alreadyInstall && !player.isShiftKeyDown() && !furnitureBlockEntity.canReplaceMaterial()) return InteractionResult.PASS;
         BlockState state = materialState(blockItem, itemStack);
@@ -171,5 +172,9 @@ public class FurnitureInteractionHandler {
         if(furnitureSectionOptional.isEmpty() || !furnitureSectionOptional.get().functions()) return false;
         VirtualBlock virtualBlock=furnitureBlockEntity.virtualBlockEntity().get(furnitureSectionOptional.get().material());
         return virtualBlock != null && furnitureBlockEntity.virtualBlockEntity().isValue(virtualBlock);
+    }
+
+    public static boolean isBody(BlockState blockState,FurnitureSection furnitureSection,BlockHitResult blockHitResult) {
+        return blockState.getBlock() instanceof ModularContainerFurnitureBlock && furnitureSection.material().equals("body") && blockHitResult.getDirection() != blockState.getValue(ModularFurnitureBlock.FACING);
     }
 }

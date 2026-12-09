@@ -3,6 +3,7 @@ package net.chaolux.vanilladelight.api.furniture.behavior;
 import com.mojang.logging.LogUtils;
 import net.chaolux.vanilladelight.ServerConfig;
 import net.chaolux.vanilladelight.api.furniture.FurnitureMaterial;
+import net.chaolux.vanilladelight.api.furniture.virtual.VirtualBlockBuilder;
 import net.chaolux.vanilladelight.common.furniture.MaterialState;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -26,6 +27,7 @@ public class BehaviorBlockEntity {
     private final Map<String,Boolean> stringBooleanMap=new LinkedHashMap<>();
     private final Set<ResourceLocation> resourceLocationSet=new HashSet<>();
     private CompoundTag compoundTag=new CompoundTag();
+    private long data = -1;
     public BehaviorBlockEntity(VirtualBehaviorRegistry virtualBehaviorRegistry) {
         this.virtualBehaviorRegistry=virtualBehaviorRegistry;
     }
@@ -55,6 +57,10 @@ public class BehaviorBlockEntity {
 
     public void set() {
         if(!server()) return;
+        if(data != BehaviorRegistry.getValue()) {
+            data=BehaviorRegistry.getValue();
+            resourceLocationSet.clear();
+        }
         if(resourceLocationModularBehaviorMap.isEmpty() && stringBooleanMap.isEmpty() && BehaviorRegistry.modularBehaviorMap().isEmpty()) return;
         Map<ResourceLocation,ModularBehavior> modularBehaviorMap=new LinkedHashMap<>();
         Map<ResourceLocation,Map<String,Boolean>> resourceLocationMapMap=new LinkedHashMap<>();
@@ -64,6 +70,7 @@ public class BehaviorBlockEntity {
             ModularBehavior modularBehavior=resourceLocationModularBehaviorEntry.getValue();
             if(resourceLocationSet.contains(resourceLocation)) continue;
             try {
+                if(!modularBehavior.matches(virtualBehaviorRegistry.getFurnitureAppearance().id())) continue;
                 BehaviorBuilder behaviorBuilder=behaviorBuilder(resourceLocation);
                 if(!modularBehavior.value(behaviorBuilder)) continue;
                 Map<String,Boolean> map=Map.copyOf(modularBehavior.map(behaviorBuilder));
@@ -84,7 +91,7 @@ public class BehaviorBlockEntity {
             }
         }
         for (Map.Entry<ResourceLocation,ModularBehavior> resourceLocationModularBehaviorEntry : new ArrayList<>(resourceLocationModularBehaviorMap.entrySet())) {
-            if(!modularBehaviorMap.containsKey(resourceLocationModularBehaviorEntry.getKey())) {
+            if(modularBehaviorMap.get(resourceLocationModularBehaviorEntry.getKey()) != resourceLocationModularBehaviorEntry.getValue()) {
                 get(resourceLocationModularBehaviorEntry.getKey(),resourceLocationModularBehaviorEntry.getValue()::setPrevious);
                 resourceLocationModularBehaviorMap.remove(resourceLocationModularBehaviorEntry.getKey());
             }
@@ -97,7 +104,7 @@ public class BehaviorBlockEntity {
         }
         modularBehaviorMap.keySet().removeIf(resourceLocation -> resourceLocationMapMap.get(resourceLocation).keySet().stream().anyMatch(stringSet::contains));
         for(Map.Entry<ResourceLocation,ModularBehavior> resourceLocationModularBehaviorEntry : new ArrayList<>(resourceLocationModularBehaviorMap.entrySet())) {
-            if(!modularBehaviorMap.containsKey(resourceLocationModularBehaviorEntry.getKey())) {
+            if(modularBehaviorMap.get(resourceLocationModularBehaviorEntry.getKey()) != resourceLocationModularBehaviorEntry.getValue()) {
                 get(resourceLocationModularBehaviorEntry.getKey(),resourceLocationModularBehaviorEntry.getValue()::setPrevious);
                 resourceLocationModularBehaviorMap.remove(resourceLocationModularBehaviorEntry.getKey());
             }
@@ -127,7 +134,7 @@ public class BehaviorBlockEntity {
     }
 
     public InteractionResult use(String string, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult) {
-        if(!server()) return InteractionResult.PASS;
+        if(!server() || player.isSpectator() || player.isShiftKeyDown() || interactionHand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         set();
         for(Map.Entry<ResourceLocation,ModularBehavior> resourceLocationModularBehaviorEntry : new ArrayList<>(resourceLocationModularBehaviorMap.entrySet())) {
             if(resourceLocationSet.contains(resourceLocationModularBehaviorEntry.getKey())) continue;
@@ -178,9 +185,10 @@ public class BehaviorBlockEntity {
         int transfer=itemStacks.getCount() - stacks.getCount();
         if(!stacks.isEmpty()) {
             stacks=iItemHandler.insertItem(value,stacks,false);
+            if(!stacks.isEmpty()) stacks=ItemHandlerHelper.insertItemStacked(iItemHandler,stacks,false);
             if(!stacks.isEmpty()) Containers.dropItemStack(virtualBehaviorRegistry.level(),virtualBehaviorRegistry.blockPos().getX() + 0.5,virtualBehaviorRegistry.blockPos().getY() + 0.5,virtualBehaviorRegistry.blockPos().getZ() + 0.5,stacks);
         }
-        virtualBehaviorRegistry.setChange();
+        VirtualBlockBuilder.getVirtualBlockThreadLocal(virtualBehaviorRegistry::setChange);
         return transfer;
     }
 
@@ -195,7 +203,18 @@ public class BehaviorBlockEntity {
     public void load(CompoundTag tag) {
         resourceLocationModularBehaviorMap.clear();
         stringBooleanMap.clear();;
+        data = -1;
         resourceLocationSet.clear();
         compoundTag=tag.copy();
+    }
+
+    public ItemStack output(ItemStack itemStack) {
+        if(!server()) return itemStack;
+        for(Map.Entry<ResourceLocation,ModularBehavior> resourceLocationModularBehaviorEntry : new ArrayList<>(resourceLocationModularBehaviorMap.entrySet())) {
+            if(itemStack.isEmpty()) break;
+            if(resourceLocationSet.contains(resourceLocationModularBehaviorEntry.getKey())) continue;
+            itemStack=Objects.requireNonNull(resourceLocationModularBehaviorEntry.getValue().output(behaviorBuilder(resourceLocationModularBehaviorEntry.getKey()),itemStack));
+        }
+        return itemStack;
     }
 }

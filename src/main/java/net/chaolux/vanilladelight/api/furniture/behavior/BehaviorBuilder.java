@@ -5,19 +5,23 @@ import net.chaolux.vanilladelight.api.furniture.virtual.VirtualBlock;
 import net.chaolux.vanilladelight.api.furniture.virtual.VirtualBlockBuilder;
 import net.chaolux.vanilladelight.api.furniture.virtual.VirtualBlockInteractionHandler;
 import net.chaolux.vanilladelight.common.block.entity.CommonStoveBlockEntity;
+import net.chaolux.vanilladelight.common.block.entity.FurnitureContainerBlockEntity;
 import net.chaolux.vanilladelight.common.furniture.FurnitureAppearance;
 import net.chaolux.vanilladelight.common.furniture.MaterialState;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.wrapper.InvWrapper;
+import vectorwing.farmersdelight.common.block.entity.AbstractStoveBlockEntity;
 
 import javax.annotation.Nullable;
 import java.util.function.Supplier;
@@ -90,5 +94,19 @@ public class BehaviorBuilder {
 
     public int transferItem(IItemHandler iItemHandler,int value,IItemHandler itemHandler,int data) {
         return BehaviorBlockEntity.transferItem(virtualBehaviorRegistry,iItemHandler,value,itemHandler,data);
+    }
+
+    @Nullable
+    public IItemHandler iItemHandler(Direction direction) {
+        return VirtualBlockBuilder.getVirtualBlockThreadLocal(() -> {
+            Level level=virtualBehaviorRegistry.level();
+            BlockPos blockPos=virtualBehaviorRegistry.blockPos().relative(direction);
+            if(level == null || !level.hasChunkAt(blockPos)) return null;
+            BlockEntity blockEntity=level.getBlockEntity(blockPos);
+            if(blockEntity == null || blockEntity instanceof AbstractStoveBlockEntity) return null;
+            IItemHandler iItemHandler=iItemHandler(blockEntity,direction.getOpposite());
+            if(iItemHandler == null && blockEntity instanceof FurnitureContainerBlockEntity furnitureContainerBlockEntity) return new InvWrapper(furnitureContainerBlockEntity);
+            return iItemHandler;
+        });
     }
 }

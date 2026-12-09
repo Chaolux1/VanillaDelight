@@ -1,0 +1,25 @@
+{
+  "furniture": "vanilladelight:modular_stove",
+  "material": {
+    "body": [
+      "minecraft:furnace",
+      "minecraft:smoker"
+    ]
+  },
+  "virtual": {
+    "body": {
+      "ticker": true
+    }
+  },
+  "use": {
+    "sections": ["body"],
+    "face": "side",
+    "consume": false,
+    "interactions": [
+      {
+        "type": "vanilladelight:open_menu",
+        "target": "body"
+      }
+    ]
+  }
+}

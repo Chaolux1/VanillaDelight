@@ -1,0 +1,48 @@
+{
+  "furniture": "vanilladelight:modular_cabinet",
+  "material": {
+    "top": "minecraft:barrel",
+    "body": "minecraft:dropper"
+  },
+  "virtual": {
+    "top": {
+      "ticker": false
+    }
+  },
+  "use": {
+    "sections": ["accent"],
+    "empty": true,
+    "consume": true,
+    "interactions": [
+      {
+        "type": "vanilladelight:selector",
+        "interactions": [
+          {
+            "type": "vanilladelight:transfer_item",
+            "from": "top",
+            "to": "level.drop",
+            "value": 1
+          },
+          {
+            "type": "vanilladelight:transfer_item",
+            "from": "main",
+            "to": "level.drop",
+            "value": 1
+          }
+        ],
+        "success": [
+          {
+            "type": "vanilladelight:set_sound",
+            "sound": "minecraft:block.dispenser.dispense"
+          }
+        ],
+        "fail": [
+          {
+            "type": "vanilladelight:set_sound",
+            "sound": "minecraft:block.dispenser.fail"
+          }
+        ]
+      }
+    ]
+  }
+}

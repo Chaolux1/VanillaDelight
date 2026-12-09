@@ -10,7 +10,8 @@
     "ServerGamePacketListenerImplMixin",
     "ServerLevelMixin",
     "ServerPlayerAccessor",
-    "ServerPlayerMixin"
+    "ServerPlayerMixin",
+    "AbstractStoveBlockEntityMixin"
   ],
   "client": [
     "MenuTypeMixin"

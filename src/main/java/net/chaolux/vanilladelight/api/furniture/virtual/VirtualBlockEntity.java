@@ -200,6 +200,10 @@ public class VirtualBlockEntity {
         if(compoundTag == null) return List.of(itemStack);
         if(!materialState.resourceLocation().getNamespace().equals("minecraft") || !compoundTag.getString("id").startsWith("minecraft:")) return List.of(itemStack);
         if(compoundTag.contains("LootTable") || !compoundTag.getCompound("ForgeCaps").isEmpty() || !compoundTag.getCompound("ForgeData").isEmpty()) return List.of(itemStack);
+        if(compoundTag.getString("id").equals("minecraft:beehive") && compoundTag.contains("Bees",Tag.TAG_LIST) && compoundTag.getList("Bees",Tag.TAG_COMPOUND).isEmpty()) {
+            compoundTag=compoundTag.copy();
+            compoundTag.remove("Bees");
+        }
         if(!compoundTag.contains("Items",Tag.TAG_LIST)) {
             CompoundTag tag=compoundTag.copy();
             tag.remove("id");
