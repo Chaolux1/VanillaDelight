@@ -144,6 +144,13 @@
   "style.vanilladelight.modular_cutting_board.tiles": "Tiles",
   "style.vanilladelight.modular_cutting_board.lines": "Lines",
   "style.vanilladelight.modular_cutting_board.diamond": "Apple",
+  "surface.vanilladelight.modular_cutting_board.default": "Default",
+  "surface.vanilladelight.modular_cutting_board.horizontal": "Horizontal",
+  "surface.vanilladelight.modular_cutting_board.vertical": "Vertical",
+  "surface.vanilladelight.modular_cutting_board.squares": "Squares",
+  "surface.vanilladelight.modular_cutting_board.herringbone": "Herringbone",
+  "surface.vanilladelight.modular_cutting_board.patchwork": "Patchwork",
+
   "jei.vanilladelight.modular_cutting_board.pattern": "Place a Modular Cutting Board then Right click it with Cutting Board Pattern to apply that pattern. The pattern is consumed when applied.",
 
   "block.vanilladelight.modular_stove": "Modular Stove",
@@ -164,8 +171,10 @@
   "message.vanilladelight.furniture.style": "Style: %s",
   "message.vanilladelight.furniture.same_material": "This material is already install",
   "message.vanilladelight.furniture.invalid_material": "This material is not full block",
+  "message.vanilladelight.furniture.invalid_virtual": "This material is not functionality",
   "message.vanilladelight.modular_cutting_board.same_pattern": "This pattern is already applied",
   "message.vanilladelight.modular_cutting_board.pattern": "Pattern applied: %s",
+  "message.vanilladelight.modular_cutting_board.surface": "Surface: %s",
 
   "tooltip.vanilladelight.legacy_block": "Legacy Block",
   "tooltip.vanilladelight.legacy_block.remove": "Will be permanently remove in version %1$s. Current version: %2$s",

@@ -5,6 +5,7 @@ import net.chaolux.vanilladelight.api.furniture.FurnitureRegistry;
 import net.chaolux.vanilladelight.client.model.furniture.*;
 import net.chaolux.vanilladelight.common.block.ModularFurnitureBlock;
 import net.chaolux.vanilladelight.common.block.entity.FurnitureBlockEntity;
+import net.chaolux.vanilladelight.common.furniture.FurnitureAppearance;
 import net.chaolux.vanilladelight.common.furniture.FurnitureRenderData;
 import net.chaolux.vanilladelight.common.furniture.MaterialState;
 import net.minecraft.client.renderer.RenderType;
@@ -40,7 +41,7 @@ public class DynamicModularCabinetBakedModel implements IDynamicBakedModel {
         this.textureAtlasSprite=textureAtlasSprite;
         this.itemTransforms=itemTransforms;
         FurnitureDefintion furnitureDefintion= FurnitureRegistry.get(resourceLocation);
-        this.furnitureRenderData=new FurnitureRenderData(resourceLocation,furnitureDefintion.defaultStyle(),furnitureDefintion.defaultMaterialState(),false);
+        this.furnitureRenderData=new FurnitureAppearance(furnitureDefintion).renderData(false);
     }
 
     @Override
@@ -94,7 +95,7 @@ public class DynamicModularCabinetBakedModel implements IDynamicBakedModel {
         if(renderData == null || !renderData.id().equals(this.resourceLocation)) return this.textureAtlasSprite;
         FurnitureDefintion furnitureDefintion=FurnitureRegistry.get(this.resourceLocation);
         MaterialState materialState=renderData.materialState("body",furnitureDefintion.defaultMaterialState().get("body"));
-        return FurnitureMaterialResolverRegistry.furnitureMaterial(materialState,Direction.NORTH).atlasSprite();
+        return FurnitureMaterialResolverRegistry.furnitureMaterial(renderData,"body",materialState,Direction.NORTH).atlasSprite();
     }
 
     @Override
@@ -133,7 +134,7 @@ public class DynamicModularCabinetBakedModel implements IDynamicBakedModel {
     private ResolvedFurnitureMaterial resolve(FurnitureRenderData furnitureRenderData,FurnitureDefintion furnitureDefintion,String string,Direction direction) {
         MaterialState materialState=furnitureDefintion.defaultMaterialState().get(string);
         MaterialState state=furnitureRenderData.materialState(string,materialState);
-        return FurnitureMaterialResolverRegistry.furnitureMaterial(state,direction);
+        return FurnitureMaterialResolverRegistry.furnitureMaterial(furnitureRenderData,string,state,direction);
     }
 
     private void buildTop(List<BakedQuad> bakedQuadList,@Nullable RenderType renderType,ResolvedFurnitureMaterial furnitureMaterial) {

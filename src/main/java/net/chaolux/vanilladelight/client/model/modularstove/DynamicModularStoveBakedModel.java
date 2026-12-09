@@ -5,6 +5,7 @@ import net.chaolux.vanilladelight.api.furniture.FurnitureRegistry;
 import net.chaolux.vanilladelight.client.model.cabinet.CabinetQuadBuilder;
 import net.chaolux.vanilladelight.client.model.furniture.*;
 import net.chaolux.vanilladelight.common.block.entity.FurnitureBlockEntity;
+import net.chaolux.vanilladelight.common.furniture.FurnitureAppearance;
 import net.chaolux.vanilladelight.common.furniture.FurnitureRenderData;
 import net.chaolux.vanilladelight.common.furniture.MaterialState;
 import net.chaolux.vanilladelight.common.furniture.ModularStoveFireStyle;
@@ -30,11 +31,11 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class DynamicModularStoveBakedModel implements IDynamicBakedModel {
-    private static final float FIRE_LAYER= FurnitureRenderLayers.STEP * 7.0f;
+    private static final float FIRE_LAYER= FurnitureRenderLayers.COMPATIBILITY_STEP * 7.0f;
     private static final float ARC_LAYER =FurnitureRenderLayers.LAYER_2;
-    private static final float GLOW_LAYER=FurnitureRenderLayers.STEP * 6.0f;
+    private static final float GLOW_LAYER=FurnitureRenderLayers.COMPATIBILITY_STEP * 6.0f;
     private static final float ARC_LAYER_FRAME=FurnitureRenderLayers.LAYER_4;
-    private static final float OFFSET=FurnitureRenderLayers.STEP;
+    private static final float OFFSET=FurnitureRenderLayers.COMPATIBILITY_STEP;
     private final ResourceLocation resourceLocation;
     private final TextureAtlasSprite textureAtlasSprite;
     private final TextureAtlasSprite fixedSideSprite;
@@ -54,7 +55,7 @@ public class DynamicModularStoveBakedModel implements IDynamicBakedModel {
         this.stringStyleSpriteMap=Map.copyOf(stringStyleSpriteMap);
         this.itemTransforms=itemTransforms;
         FurnitureDefintion furnitureDefintion= FurnitureRegistry.get(resourceLocation);
-        this.furnitureRenderData=new FurnitureRenderData(resourceLocation,furnitureDefintion.defaultStyle(),furnitureDefintion.defaultMaterialState(),false);
+        this.furnitureRenderData=new FurnitureAppearance(furnitureDefintion).renderData(false);
     }
 
     @Override
@@ -71,8 +72,8 @@ public class DynamicModularStoveBakedModel implements IDynamicBakedModel {
             return bakedQuadList;
         }
         if(direction == null) return List.of();
-        CacheKey cacheKey=new CacheKey(data,facing,direction,renderType,lit);
-        return this.CACHE.computeIfAbsent(cacheKey,unused -> List.copyOf(this.buildQuads(direction,renderType,data,facing,lit)));
+        CacheKey cacheKey=new CacheKey(data,facing,direction,renderType,lit,FurnitureRenderLayers.getValue());
+        return this.CACHE.computeIfAbsent(cacheKey,unused -> FurnitureRenderLayers.get(cacheKey.value(),() -> List.copyOf(this.buildQuads(direction,renderType,data,facing,lit))));
     }
 
     @Override
@@ -112,7 +113,7 @@ public class DynamicModularStoveBakedModel implements IDynamicBakedModel {
         FurnitureDefintion furnitureDefintion=FurnitureRegistry.get(this.resourceLocation);
         MaterialState materialState=furnitureDefintion.defaultMaterialState().get("body");
         MaterialState state=renderData.materialState("body",materialState);
-        return FurnitureMaterialResolverRegistry.furnitureMaterial(state,Direction.NORTH).atlasSprite();
+        return FurnitureMaterialResolverRegistry.furnitureMaterial(renderData,"body",state,Direction.NORTH).atlasSprite();
     }
 
     @Override
@@ -198,7 +199,7 @@ public class DynamicModularStoveBakedModel implements IDynamicBakedModel {
         FurnitureDefintion furnitureDefintion=FurnitureRegistry.get(this.resourceLocation);
         MaterialState materialState=furnitureDefintion.defaultMaterialState().get("body");
         MaterialState state=furnitureRenderData.materialState("body",materialState);
-        return FurnitureMaterialResolverRegistry.furnitureMaterial(state,direction);
+        return FurnitureMaterialResolverRegistry.furnitureMaterial(furnitureRenderData,"body",state,direction);
     }
 
     private void addFixedRect(List<BakedQuad> bakedQuadList,@Nullable RenderType renderType,Direction direction,float minA,float minB,float maxA,float maxB,float offset,TextureAtlasSprite sprite,boolean stretch,boolean emissive) {
@@ -244,7 +245,7 @@ public class DynamicModularStoveBakedModel implements IDynamicBakedModel {
         return renderType == null || renderType == type;
     }
 
-    private record CacheKey(FurnitureRenderData furnitureRenderData,Direction direction,Direction facing,@Nullable RenderType renderType,boolean lit) {
+    private record CacheKey(FurnitureRenderData furnitureRenderData,Direction direction,Direction facing,@Nullable RenderType renderType,boolean lit,float value) {
 
     }
 

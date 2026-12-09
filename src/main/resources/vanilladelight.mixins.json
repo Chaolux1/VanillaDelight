@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "net.chaolux.vanilladelight.common.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "refmap": "vanilladelight.refmap.json",
+  "mixins": [
+    "LevelMixin",
+    "PlayerMixin",
+    "ServerGamePacketListenerImplMixin",
+    "ServerLevelMixin",
+    "ServerPlayerAccessor",
+    "ServerPlayerMixin",
+    "AbstractStoveBlockEntityMixin"
+  ],
+  "client": [
+    "MenuTypeMixin"
+  ],
+  "server": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

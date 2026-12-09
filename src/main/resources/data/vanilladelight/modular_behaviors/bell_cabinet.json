@@ -1,0 +1,54 @@
+{
+  "furniture": "vanilladelight:patterned_cabinet",
+  "material": {
+    "accent": "minecraft:bell"
+  },
+  "tick": {
+    "delay": 1,
+    "interaction": [
+      {
+        "type": "vanilladelight:conditional",
+        "conditions": [
+          {
+            "type": "vanilladelight:block_property",
+            "name": "registry",
+            "property": "open",
+            "value": "true"
+          }
+        ],
+        "interactions": [
+          {
+            "type": "vanilladelight:conditional",
+            "conditions": [
+              {
+                "type": "vanilladelight:data",
+                "name": "open",
+                "value": 0
+              }
+            ],
+            "interactions": [
+              {
+                "type": "vanilladelight:modify_data",
+                "name": "open",
+                "operation": "set",
+                "value": 1
+              },
+              {
+                "type": "vanilladelight:set_sound",
+                "sound": "minecraft:block.bell.use"
+              }
+            ]
+          }
+        ],
+        "else": [
+          {
+            "type": "vanilladelight:modify_data",
+            "name": "open",
+            "operation": "set",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  }
+}

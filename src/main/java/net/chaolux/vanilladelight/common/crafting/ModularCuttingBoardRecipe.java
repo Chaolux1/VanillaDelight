@@ -2,6 +2,8 @@ package net.chaolux.vanilladelight.common.crafting;
 
 import com.google.gson.JsonObject;
 import com.mojang.serialization.MapCodec;
+import net.chaolux.vanilladelight.api.furniture.FurnitureMaterial;
+import net.chaolux.vanilladelight.common.furniture.FurnitureDefinitions;
 import net.chaolux.vanilladelight.common.item.ModularCuttingBoardItem;
 import net.chaolux.vanilladelight.common.tag.ModTags;
 import net.chaolux.vanilladelight.registry.crafting.ModRecipeSerializers;
@@ -9,6 +11,7 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -98,6 +101,7 @@ public class ModularCuttingBoardRecipe implements CraftingRecipe {
             if(itemStack.is(ModTags.Items.EXCLUDE_MODULAR_CUTTING_BOARD_MATERIALS)) return null;
             if(!(itemStack.getItem() instanceof BlockItem blockItem)) return null;
             Block blocks=blockItem.getBlock();
+            if(!FurnitureMaterial.material(FurnitureDefinitions.MODULAR_CUTTING_BOARD,blocks.defaultBlockState()) || itemStack.has(DataComponents.BLOCK_ENTITY_DATA)) return null;
             if(block == null) {
                 block=blocks;
             } else if (block != blocks) {

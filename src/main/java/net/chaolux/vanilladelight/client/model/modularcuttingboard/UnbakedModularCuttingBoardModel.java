@@ -1,6 +1,7 @@
 package net.chaolux.vanilladelight.client.model.modularcuttingboard;
 
 import net.chaolux.vanilladelight.client.model.patternedcabinet.PatternedCabinetControlMap;
+import net.chaolux.vanilladelight.common.block.CuttingBoardSurface;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.*;
@@ -8,6 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
 import net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry;
 
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Function;
@@ -36,6 +38,12 @@ public class UnbakedModularCuttingBoardModel implements IUnbakedGeometry<Unbaked
             TextureAtlasSprite pattern=materialTextureAtlasSpriteFunction.apply(iGeometryBakingContext.getMaterial(key));
             stringModularCuttingBoardPatternSetMap.put(style,new ModularCuttingBoardPatternSet(PatternedCabinetControlMap.from(pattern)));
         });
-        return new DynamicModularCuttingBoardBakedModel(this.resourceLocation,textureAtlasSprite,atlasSprite,sprite,stringModularCuttingBoardPatternSetMap,iGeometryBakingContext.getTransforms());
+        Map<CuttingBoardSurface,TextureAtlasSprite> cuttingBoardSurfaceTextureAtlasSpriteMap=new EnumMap<>(CuttingBoardSurface.class);
+        for(CuttingBoardSurface cuttingBoardSurface : CuttingBoardSurface.values()) {
+            if(cuttingBoardSurface == CuttingBoardSurface.DEFAULT) continue;
+            String string="surface_" + cuttingBoardSurface.id();
+            if(iGeometryBakingContext.hasMaterial(string)) cuttingBoardSurfaceTextureAtlasSpriteMap.put(cuttingBoardSurface,materialTextureAtlasSpriteFunction.apply(iGeometryBakingContext.getMaterial(string)));
+        }
+        return new DynamicModularCuttingBoardBakedModel(this.resourceLocation,textureAtlasSprite,atlasSprite,sprite,stringModularCuttingBoardPatternSetMap,iGeometryBakingContext.getTransforms(),cuttingBoardSurfaceTextureAtlasSpriteMap);
     }
 }

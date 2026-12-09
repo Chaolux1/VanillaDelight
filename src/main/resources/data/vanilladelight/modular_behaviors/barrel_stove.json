@@ -1,0 +1,25 @@
+{
+  "furniture": "vanilladelight:modular_stove",
+  "material": {
+    "body": "minecraft:barrel"
+  },
+  "virtual": {
+    "body": {
+      "ticker": false
+    }
+  },
+  "use": {
+    "sections": ["body"],
+    "face": "side",
+    "consume": false,
+    "interactions": [
+      {
+        "type": "vanilladelight:open_menu",
+        "target": "body"
+      }
+    ]
+  },
+  "output": {
+    "to": "body"
+  }
+}

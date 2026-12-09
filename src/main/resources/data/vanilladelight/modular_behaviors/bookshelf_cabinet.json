@@ -1,0 +1,59 @@
+{
+  "furniture": "vanilladelight:patterned_cabinet",
+  "material": {
+    "body": "minecraft:bookshelf",
+    "accent": "minecraft:chiseled_bookshelf"
+  },
+  "use": [
+    {
+      "consume": true,
+      "conditions": [
+        {
+          "type": "vanilladelight:handheld",
+          "item": [
+            "minecraft:book",
+            "minecraft:enchanted_book",
+            "minecraft:writable_book",
+            "minecraft:written_book"
+          ]
+        }
+      ],
+      "interactions": [
+        {
+          "type": "vanilladelight:transfer_item",
+          "from": "player.hand",
+          "to": "main",
+          "value": 1,
+          "item": [
+            "minecraft:book",
+            "minecraft:enchanted_book",
+            "minecraft:writable_book",
+            "minecraft:written_book"
+          ]
+        }
+      ]
+    },
+    {
+      "empty": true,
+      "consume": true,
+      "interactions": [
+        {
+          "type": "vanilladelight:transfer_item",
+          "from": "main",
+          "to": "player.inventory",
+          "value": 1,
+          "item": [
+            "minecraft:book",
+            "minecraft:enchanted_book",
+            "minecraft:writable_book",
+            "minecraft:written_book"
+          ]
+        }
+      ]
+    },
+    {
+      "consume": true,
+      "interactions": []
+    }
+  ]
+}

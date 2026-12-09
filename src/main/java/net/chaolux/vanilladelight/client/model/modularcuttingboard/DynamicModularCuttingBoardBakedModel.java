@@ -3,7 +3,9 @@ package net.chaolux.vanilladelight.client.model.modularcuttingboard;
 import net.chaolux.vanilladelight.api.furniture.FurnitureDefintion;
 import net.chaolux.vanilladelight.api.furniture.FurnitureRegistry;
 import net.chaolux.vanilladelight.client.model.furniture.*;
+import net.chaolux.vanilladelight.common.block.CuttingBoardSurface;
 import net.chaolux.vanilladelight.common.block.entity.FurnitureBlockEntity;
+import net.chaolux.vanilladelight.common.furniture.FurnitureAppearance;
 import net.chaolux.vanilladelight.common.furniture.FurnitureRenderData;
 import net.chaolux.vanilladelight.common.furniture.MaterialState;
 import net.minecraft.client.renderer.RenderType;
@@ -44,24 +46,28 @@ public class DynamicModularCuttingBoardBakedModel implements IDynamicBakedModel 
     private final ModularCuttingBoardSurfaceBaker surfaceBaker;
 
     public DynamicModularCuttingBoardBakedModel(ResourceLocation resourceLocation,TextureAtlasSprite textureAtlasSprite,TextureAtlasSprite surfaceTemplate,TextureAtlasSprite surfacePixel,Map<String,ModularCuttingBoardPatternSet> stringModularCuttingBoardPatternSetMap,ItemTransforms itemTransforms) {
-        this(resourceLocation,textureAtlasSprite,surfaceTemplate,surfacePixel,stringModularCuttingBoardPatternSetMap,itemTransforms,null,null);
+        this(resourceLocation,textureAtlasSprite,surfaceTemplate,surfacePixel,stringModularCuttingBoardPatternSetMap,itemTransforms,Map.of(),null,null);
     }
 
-    private DynamicModularCuttingBoardBakedModel(ResourceLocation resourceLocation,TextureAtlasSprite textureAtlasSprite,TextureAtlasSprite surfaceTemplate,TextureAtlasSprite surfacePixel,Map<String,ModularCuttingBoardPatternSet> stringModularCuttingBoardPatternSetMap,ItemTransforms itemTransforms,@Nullable FurnitureRenderData furnitureRenderData,@Nullable ItemOverrides itemOverrides) {
+    private DynamicModularCuttingBoardBakedModel(ResourceLocation resourceLocation, TextureAtlasSprite textureAtlasSprite, TextureAtlasSprite surfaceTemplate, TextureAtlasSprite surfacePixel, Map<String,ModularCuttingBoardPatternSet> stringModularCuttingBoardPatternSetMap, ItemTransforms itemTransforms, Map<CuttingBoardSurface,TextureAtlasSprite> cuttingBoardSurfaceTextureAtlasSpriteMap, @Nullable FurnitureRenderData furnitureRenderData, @Nullable ItemOverrides itemOverrides) {
         this.resourceLocation=resourceLocation;
         this.textureAtlasSprite=textureAtlasSprite;
         this.surfacePixel=surfacePixel;
-        this.surfaceBaker=new ModularCuttingBoardSurfaceBaker(surfaceTemplate);
+        this.surfaceBaker=new ModularCuttingBoardSurfaceBaker(surfaceTemplate,cuttingBoardSurfaceTextureAtlasSpriteMap);
         this.stringModularCuttingBoardPatternSetMap=Map.copyOf(stringModularCuttingBoardPatternSetMap);
         this.itemTransforms=itemTransforms;
         this.renderData=furnitureRenderData;
         FurnitureDefintion furnitureDefintion= FurnitureRegistry.get(resourceLocation);
-        this.furnitureRenderData=new FurnitureRenderData(resourceLocation,furnitureDefintion.defaultStyle(),furnitureDefintion.defaultMaterialState(),false);
+        this.furnitureRenderData=new FurnitureAppearance(furnitureDefintion).renderData(false);
         this.itemOverrides=itemOverrides != null ? itemOverrides : new ModularCuttingBoardItemOverrides(this);
     }
 
+    public DynamicModularCuttingBoardBakedModel(ResourceLocation resourceLocation, TextureAtlasSprite textureAtlasSprite, TextureAtlasSprite surfaceTemplate, TextureAtlasSprite surfacePixel, Map<String,ModularCuttingBoardPatternSet> stringModularCuttingBoardPatternSetMap, ItemTransforms itemTransforms, Map<CuttingBoardSurface,TextureAtlasSprite> cuttingBoardSurfaceTextureAtlasSpriteMap) {
+        this(resourceLocation,textureAtlasSprite,surfaceTemplate,surfacePixel,stringModularCuttingBoardPatternSetMap,itemTransforms,cuttingBoardSurfaceTextureAtlasSpriteMap,null,null);
+    }
+
     BakedModel createItemModel(FurnitureRenderData furnitureRenderData) {
-        return new DynamicModularCuttingBoardBakedModel(this.resourceLocation,this.textureAtlasSprite,this.surfaceBaker.surfaceTemplate(),this.surfacePixel,this.stringModularCuttingBoardPatternSetMap,this.itemTransforms,furnitureRenderData,ItemOverrides.EMPTY);
+        return new DynamicModularCuttingBoardBakedModel(this.resourceLocation,this.textureAtlasSprite,this.surfaceBaker.surfaceTemplate(),this.surfacePixel,this.stringModularCuttingBoardPatternSetMap,this.itemTransforms,this.surfaceBaker.cuttingBoardSurfaceTextureAtlasSpriteMap(),furnitureRenderData,ItemOverrides.EMPTY);
     }
 
     @Override
@@ -79,7 +85,7 @@ public class DynamicModularCuttingBoardBakedModel implements IDynamicBakedModel 
 
     @Override
     public boolean useAmbientOcclusion() {
-        return true;
+        return false;
     }
 
     @Override
@@ -153,7 +159,7 @@ public class DynamicModularCuttingBoardBakedModel implements IDynamicBakedModel 
         RenderType type=resolvedFurnitureMaterial.renderType();
         if(!this.matches(renderType,type)) return;
         ModularCuttingBoardPatternSet modularCuttingBoardPatternSet=this.stringModularCuttingBoardPatternSetMap.get(furnitureRenderData.style());
-        ModularCuttingBoardSurfaceBaker.Surface surface=this.surfaceBaker.bake(resolvedFurnitureMaterial.atlasSprite(),resolvedFurnitureMaterial.tint(),modularCuttingBoardPatternSet == null ? null : modularCuttingBoardPatternSet.modularCuttingBoardControlMap());
+        ModularCuttingBoardSurfaceBaker.Surface surface=this.surfaceBaker.bake(resolvedFurnitureMaterial.atlasSprite(),resolvedFurnitureMaterial.tint(),modularCuttingBoardPatternSet == null ? null : modularCuttingBoardPatternSet.modularCuttingBoardControlMap(),furnitureRenderData.cuttingBoardSurface());
         for (ModularCuttingBoardSurfaceBaker.Region region : surface.regions()) {
             this.addSurfaceRegion(bakedQuadList,region,1.0f,1.0f,12.0f,15.0f);
             this.addSurfaceRegion(bakedQuadList,region,13.0f,1.0f,15.0f,15.0f);
@@ -180,7 +186,7 @@ public class DynamicModularCuttingBoardBakedModel implements IDynamicBakedModel 
         FurnitureDefintion furnitureDefintion=FurnitureRegistry.get(this.resourceLocation);
         MaterialState materialState=furnitureDefintion.defaultMaterialState().get("body");
         MaterialState state=furnitureRenderData.materialState("body",materialState);
-        return FurnitureMaterialResolverRegistry.furnitureMaterial(state,direction);
+        return FurnitureMaterialResolverRegistry.furnitureMaterial(furnitureRenderData,"body",state,direction);
     }
 
     private void addMaterialFace(List<BakedQuad> bakedQuadList,@Nullable RenderType renderType,ResolvedFurnitureMaterial resolvedFurnitureMaterial,Direction direction,float minA,float minB,float maxA,float maxB,float plane,float offset,float shade) {

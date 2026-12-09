@@ -1,0 +1,57 @@
+{
+  "furniture": "vanilladelight:modular_cabinet",
+  "material": {
+    "top": "minecraft:furnace",
+    "body": "minecraft:barrel"
+  },
+  "virtual": {
+    "top": {
+      "ticker": true
+    }
+  },
+  "tick": {
+    "delay": 8,
+    "interaction": [
+      {
+        "type": "vanilladelight:transfer_item",
+        "from": "top",
+        "to": "main",
+        "value": 1,
+        "from_slot": [2,2],
+        "to_slot": [18,26]
+      },
+      {
+        "type": "vanilladelight:transfer_item",
+        "from": "top",
+        "to": "main",
+        "value": 1,
+        "from_slot": [1,1],
+        "to_slot": [18,26],
+        "item": [
+          "minecraft:bucket",
+          "minecraft:water_bucket"
+        ]
+      },
+      {
+        "type": "vanilladelight:transfer_item",
+        "from": "main",
+        "to": "top",
+        "value": 1,
+        "from_slot": [0,8],
+        "to_slot": [0,0],
+        "resolve": "cooking_input",
+        "recipe_type": "minecraft:smelting"
+      },
+      {
+        "type": "vanilladelight:transfer_item",
+        "from": "main",
+        "to": "top",
+        "value": 1,
+        "from_slot": [9,17],
+        "to_slot": [1,1],
+        "resolve": "fuel",
+        "recipe_type": "minecraft:smelting"
+      }
+    ]
+  }
+}

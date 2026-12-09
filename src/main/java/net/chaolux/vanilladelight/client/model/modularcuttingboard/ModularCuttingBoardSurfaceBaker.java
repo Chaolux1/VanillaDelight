@@ -1,6 +1,7 @@
 package net.chaolux.vanilladelight.client.model.modularcuttingboard;
 
 import net.chaolux.vanilladelight.client.model.patternedcabinet.PatternedCabinetControlMap;
+import net.chaolux.vanilladelight.common.block.CuttingBoardSurface;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import org.jetbrains.annotations.Nullable;
 
@@ -17,9 +18,19 @@ public class ModularCuttingBoardSurfaceBaker {
     private static final float PATTERN= PatternedCabinetControlMap.FRONT_SHADE;
     private final TextureAtlasSprite textureAtlasSprite;
     private final Map<Key,Surface> CACHE=new ConcurrentHashMap<>();
+    private final Map<CuttingBoardSurface,TextureAtlasSprite> cuttingBoardSurfaceTextureAtlasSpriteMap;
+
+    public ModularCuttingBoardSurfaceBaker(TextureAtlasSprite textureAtlasSprite,Map<CuttingBoardSurface,TextureAtlasSprite> cuttingBoardSurfaceTextureAtlasSpriteMap) {
+        this.textureAtlasSprite=textureAtlasSprite;
+        this.cuttingBoardSurfaceTextureAtlasSpriteMap=cuttingBoardSurfaceTextureAtlasSpriteMap;
+    }
 
     public ModularCuttingBoardSurfaceBaker(TextureAtlasSprite textureAtlasSprite) {
-        this.textureAtlasSprite=textureAtlasSprite;
+        this(textureAtlasSprite,Map.of());
+    }
+
+    Map<CuttingBoardSurface,TextureAtlasSprite> cuttingBoardSurfaceTextureAtlasSpriteMap() {
+        return cuttingBoardSurfaceTextureAtlasSpriteMap;
     }
 
     TextureAtlasSprite surfaceTemplate() {
@@ -27,20 +38,24 @@ public class ModularCuttingBoardSurfaceBaker {
     }
 
     public Surface bake(TextureAtlasSprite textureAtlasSprite, int tint, @Nullable PatternedCabinetControlMap patternedCabinetControlMap) {
-        Key key=new Key(textureAtlasSprite,tint,patternedCabinetControlMap);
-        return this.CACHE.computeIfAbsent(key,uncacheKey -> this.bakeUncache(textureAtlasSprite,tint,patternedCabinetControlMap));
+        return bake(textureAtlasSprite,tint,patternedCabinetControlMap,CuttingBoardSurface.DEFAULT);
+    }
+
+    public Surface bake(TextureAtlasSprite textureAtlasSprite, int tint, @Nullable PatternedCabinetControlMap patternedCabinetControlMap,CuttingBoardSurface cuttingBoardSurface) {
+        Key key=new Key(textureAtlasSprite,tint,patternedCabinetControlMap,cuttingBoardSurface);
+        return this.CACHE.computeIfAbsent(key,uncacheKey -> this.bakeUncache(textureAtlasSprite,tint,patternedCabinetControlMap,cuttingBoardSurface));
     }
 
     public void clear() {
         this.CACHE.clear();
     }
 
-    private Surface bakeUncache(TextureAtlasSprite textureAtlasSprite,int tint,@Nullable PatternedCabinetControlMap patternedCabinetControlMap) {
+    private Surface bakeUncache(TextureAtlasSprite textureAtlasSprite,int tint,@Nullable PatternedCabinetControlMap patternedCabinetControlMap,CuttingBoardSurface cuttingBoardSurface) {
         Palette palette=Palette.palette(textureAtlasSprite,tint);
         int[][] color=new int[SIZE][SIZE];
         for(int z=0;z < SIZE;z++) {
             for (int x=0;x < SIZE;x++) {
-                int level=this.templateLevel(x,z);
+                int level=this.templateLevel(cuttingBoardSurfaceTextureAtlasSpriteMap.getOrDefault(cuttingBoardSurface,this.textureAtlasSprite),x,z);
                 int patternLevel=patternLevel(patternedCabinetControlMap,x + 0.5f,z + 0.5f);
                 int endLevel=patternLevel >= 0 ? patternLevel : level;
                 color[z][x]=palette.color(clamp(endLevel,0,PALETTE_SIZE -1));
@@ -49,12 +64,12 @@ public class ModularCuttingBoardSurfaceBaker {
         return new Surface(mergeRegion(color));
     }
 
-    private int templateLevel(int x,int z) {
-        int width=this.textureAtlasSprite.contents().width();
-        int height=this.textureAtlasSprite.contents().height();
+    private int templateLevel(TextureAtlasSprite textureAtlasSprite,int x,int z) {
+        int width=textureAtlasSprite.contents().width();
+        int height=textureAtlasSprite.contents().height();
         int sourceX=surfaceCoordinate(x,width);
         int sourceY=surfaceCoordinate(SIZE - 1 - z,height);
-        int rgba=this.textureAtlasSprite.getPixelRGBA(0,sourceX,sourceY);
+        int rgba=textureAtlasSprite.getPixelRGBA(0,sourceX,sourceY);
         int red=rgba & 255;
         int green=rgba >>> 8 & 255;
         int blue=rgba >>> 16 & 255;
@@ -131,7 +146,7 @@ public class ModularCuttingBoardSurfaceBaker {
 
     }
 
-    private record Key(TextureAtlasSprite textureAtlasSprite,int tint,@Nullable PatternedCabinetControlMap patternedCabinetControlMap) {
+    private record Key(TextureAtlasSprite textureAtlasSprite,int tint,@Nullable PatternedCabinetControlMap patternedCabinetControlMap,CuttingBoardSurface cuttingBoardSurface) {
 
     }
 

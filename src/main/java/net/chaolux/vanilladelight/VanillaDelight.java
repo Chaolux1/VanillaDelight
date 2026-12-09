@@ -1,5 +1,7 @@
 package net.chaolux.vanilladelight;
 
+import net.chaolux.vanilladelight.api.furniture.behavior.BehaviorInteractions;
+import net.chaolux.vanilladelight.api.furniture.virtual.VirtualMenuNetwork;
 import net.chaolux.vanilladelight.client.renderer.CommonCuttingBoardRenderer;
 import net.chaolux.vanilladelight.client.renderer.CommonStoveRenderer;
 import net.chaolux.vanilladelight.client.renderer.CookingPotRenderer;
@@ -55,6 +57,8 @@ public class VanillaDelight
     public VanillaDelight(IEventBus modEventBus, ModContainer modContainer)
     {
         FurnitureDefinitions.registered();
+        BehaviorInteractions.register();
+        modEventBus.addListener(VirtualMenuNetwork::register);
         modEventBus.addListener(this::commonSetup);
         ModItems.ITEMS.register(modEventBus);
         ModBlocks.BLOCKS.register(modEventBus);
@@ -68,6 +72,7 @@ public class VanillaDelight
 
         modEventBus.addListener(this::addCreative);
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+        modContainer.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event)

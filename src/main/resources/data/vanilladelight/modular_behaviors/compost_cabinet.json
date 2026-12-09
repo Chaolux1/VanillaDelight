@@ -1,0 +1,23 @@
+{
+  "furniture": "vanilladelight:modular_cabinet",
+  "material": {
+    "top": "minecraft:composter",
+    "body": "minecraft:barrel"
+  },
+  "virtual": {
+    "top": {
+      "ticker": false
+    }
+  },
+  "tick": {
+    "delay": 20,
+    "interaction": [
+      {
+        "type": "vanilladelight:set_compost",
+        "name": "top",
+        "from": "main",
+        "to": "main"
+      }
+    ]
+  }
+}

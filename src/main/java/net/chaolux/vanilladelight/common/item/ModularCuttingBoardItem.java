@@ -44,6 +44,7 @@ public class ModularCuttingBoardItem extends BlockItem {
             FurnitureDefintion furnitureDefintion= FurnitureRegistry.get(FurnitureDefinitions.MODULAR_CUTTING_BOARD);
             MaterialState materialState=furnitureDefintion.defaultMaterialState().get(BODY_MATERIAL);
             setAppearance(itemStack,materialState.state(),cuttingBoardPattern);
+            CustomData.update(DataComponents.CUSTOM_DATA,itemStack,tag -> tag.getCompound(FURNITURE_TAG).putBoolean("CuttingBoardMaterial",false));
             return;
         }
         compoundTag.putString("Style",cuttingBoardPattern.id());
@@ -75,6 +76,8 @@ public class ModularCuttingBoardItem extends BlockItem {
         CompoundTag compoundTag=new CompoundTag();
         compoundTag.putString("Definition",FurnitureDefinitions.MODULAR_CUTTING_BOARD.toString());
         compoundTag.putString("Style",cuttingBoardPattern.id());
+        compoundTag.putString("CuttingBoardSurface","default");
+        compoundTag.putBoolean("CuttingBoardMaterial",true);
         compoundTag.putBoolean("Locked",false);
         CompoundTag tag=new CompoundTag();
         tag.put(BODY_MATERIAL,MaterialState.from(blockState).save());

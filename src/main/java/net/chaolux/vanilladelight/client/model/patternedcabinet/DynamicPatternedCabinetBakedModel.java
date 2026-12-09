@@ -6,6 +6,7 @@ import net.chaolux.vanilladelight.client.model.cabinet.CabinetQuadBuilder;
 import net.chaolux.vanilladelight.client.model.furniture.*;
 import net.chaolux.vanilladelight.common.block.ModularFurnitureBlock;
 import net.chaolux.vanilladelight.common.block.entity.FurnitureBlockEntity;
+import net.chaolux.vanilladelight.common.furniture.FurnitureAppearance;
 import net.chaolux.vanilladelight.common.furniture.FurnitureRenderData;
 import net.chaolux.vanilladelight.common.furniture.MaterialState;
 import net.minecraft.client.renderer.RenderType;
@@ -46,7 +47,7 @@ public class DynamicPatternedCabinetBakedModel implements IDynamicBakedModel {
         this.patternedCabinetPatternSetMap=patternedCabinetPatternSetMap;
         this.itemTransforms=itemTransforms;
         FurnitureDefintion furnitureDefintion= FurnitureRegistry.get(resourceLocation);
-        this.furnitureRenderData=new FurnitureRenderData(resourceLocation,furnitureDefintion.defaultStyle(),furnitureDefintion.defaultMaterialState(),false);
+        this.furnitureRenderData=new FurnitureAppearance(furnitureDefintion).renderData(false);
         PatternedCabinetPatternSet patternSet=this.patternedCabinetPatternSetMap.get(furnitureDefintion.defaultStyle());
         if(patternSet != null) {
             this.patternedCabinetPatternSet=patternSet;
@@ -106,7 +107,7 @@ public class DynamicPatternedCabinetBakedModel implements IDynamicBakedModel {
         if(renderData == null || !renderData.id().equals(this.resourceLocation)) return this.textureAtlasSprite;
         FurnitureDefintion furnitureDefintion=FurnitureRegistry.get(this.resourceLocation);
         MaterialState materialState=renderData.materialState("body",furnitureDefintion.defaultMaterialState().get("body"));
-        return FurnitureMaterialResolverRegistry.furnitureMaterial(materialState,Direction.NORTH).atlasSprite();
+        return FurnitureMaterialResolverRegistry.furnitureMaterial(renderData,"body",materialState,Direction.NORTH).atlasSprite();
     }
 
     @Override
@@ -140,7 +141,7 @@ public class DynamicPatternedCabinetBakedModel implements IDynamicBakedModel {
     public ResolvedFurnitureMaterial resolveMaterial(FurnitureRenderData furnitureRenderData,FurnitureDefintion furnitureDefintion,String string,Direction direction) {
         MaterialState materialState=furnitureDefintion.defaultMaterialState().get(string);
         MaterialState state=furnitureRenderData.materialState(string,materialState);
-        return FurnitureMaterialResolverRegistry.furnitureMaterial(state,direction);
+        return FurnitureMaterialResolverRegistry.furnitureMaterial(furnitureRenderData,string,state,direction);
     }
 
     private void addFrontPattern(List<BakedQuad> bakedQuadList,@Nullable RenderType renderType,ResolvedFurnitureMaterial body,ResolvedFurnitureMaterial accent,String string,boolean open) {

@@ -1,0 +1,40 @@
+{
+  "furniture": "vanilladelight:modular_cabinet",
+  "material": {
+    "top": "minecraft:hopper"
+  },
+  "styles": ["three_drawers"],
+  "virtual": {
+    "top": {
+      "ticker": false
+    }
+  },
+  "tick": {
+    "delay": 8,
+    "interaction": [
+      {
+        "type": "vanilladelight:selector",
+        "interactions": [
+          {
+            "type": "vanilladelight:transfer_item",
+            "from": "nearby.up",
+            "to": "top",
+            "value": 1
+          },
+          {
+            "type": "vanilladelight:transfer_item",
+            "from": "level.item",
+            "to": "top",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "type": "vanilladelight:transfer_item",
+        "from": "top",
+        "to": "main",
+        "value": 1
+      }
+    ]
+  }
+}

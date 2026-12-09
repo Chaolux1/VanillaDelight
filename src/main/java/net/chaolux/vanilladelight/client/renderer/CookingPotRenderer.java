@@ -10,11 +10,13 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import vectorwing.farmersdelight.common.block.CookingPotBlock;
 import vectorwing.farmersdelight.common.block.entity.CookingPotBlockEntity;
 
 public class CookingPotRenderer implements BlockEntityRenderer<CookingPotBlockEntity> {
     private final BlockRenderDispatcher dispatcher;
+    private final RandomSource randomSource=RandomSource.create();
 
     public CookingPotRenderer(BlockEntityRendererProvider.Context context) {
         this.dispatcher = Minecraft.getInstance().getBlockRenderer();
@@ -52,7 +54,7 @@ public class CookingPotRenderer implements BlockEntityRenderer<CookingPotBlockEn
         pose.mulPose(Axis.YP.rotationDegrees(y));
         pose.translate(-0.5,0.0,-0.5);
         long seed=state.getSeed(blockEntity.getBlockPos());
-        dispatcher.getModelRenderer().tesselateBlock(level, model, state, blockEntity.getBlockPos(), pose, buf.getBuffer(RenderType.cutout()), false, level.random, seed, overlay);
+        dispatcher.getModelRenderer().tesselateBlock(level, model, state, blockEntity.getBlockPos(), pose, buf.getBuffer(RenderType.cutout()), false, randomSource, seed, overlay);
         pose.popPose();
     }
 }

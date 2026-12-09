@@ -1,0 +1,55 @@
+{
+  "furniture": "vanilladelight:modular_cabinet",
+  "material": {
+    "body": "minecraft:chest",
+    "accent": "minecraft:note_block"
+  },
+  "tick": {
+    "delay": 4,
+    "interaction": [
+      {
+        "type": "vanilladelight:conditional",
+        "conditions": [
+          {
+            "type": "vanilladelight:inventory_fill",
+            "inventory": "main",
+            "min": 100,
+            "max": 100
+          }
+        ],
+        "interactions": [
+          {
+            "type": "vanilladelight:conditional",
+            "conditions": [
+              {
+                "type": "vanilladelight:data",
+                "name": "alarm",
+                "value": 0
+              }
+            ],
+            "interactions": [
+              {
+                "type": "vanilladelight:modify_data",
+                "name": "alarm",
+                "operation": "set",
+                "value": 1
+              },
+              {
+                "type": "vanilladelight:set_sound",
+                "sound": "minecraft:block.note_block.pling"
+              }
+            ]
+          }
+        ],
+        "else": [
+          {
+            "type": "vanilladelight:modify_data",
+            "name": "alarm",
+            "operation": "set",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  }
+}

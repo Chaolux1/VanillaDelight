@@ -1,10 +1,12 @@
 package net.chaolux.vanilladelight.client.model.cabinet;
 
+import net.chaolux.vanilladelight.client.model.furniture.FurnitureRenderLayers;
 import net.chaolux.vanilladelight.client.model.furniture.TextureFillPattern;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
+import net.minecraft.server.packs.repository.Pack;
 
 public class CabinetQuadBuilder {
     private CabinetQuadBuilder() {
@@ -56,6 +58,13 @@ public class CabinetQuadBuilder {
     }
 
     private static Vertex[] vertices(Direction direction,float a0,float b0,float a1,float b1,float offset,float u0,float v0,float u1,float v1) {
+        if(offset > 0.0f && FurnitureRenderLayers.isVanilla()) {
+            if(a0 == 0.0f) a0 -= offset;
+            if(b0 == 0.0f) b0 -= offset;
+            if(a1 == 1.0f) a1 += offset;
+            if(b1 == 1.0f) b1 += offset;
+
+        }
         return switch (direction) {
             case NORTH -> new Vertex[] {
                     new Vertex(a0,b0,-offset,u0,v1),new Vertex(a0,b1,-offset,u0,v0),new Vertex(a1,b1,-offset,u1,v0),new Vertex(a1,b0,-offset,u1,v1)
@@ -129,7 +138,7 @@ public class CabinetQuadBuilder {
     }
 
     private static BakedQuad createWithUV(Direction direction,float a0,float b0,float a1,float b1,float offset,TextureAtlasSprite textureAtlasSprite,int tint,float shade,float u0,float v0,float u1,float v1,boolean emissive) {
-        Vertex[] vertices=vertices(direction,a0,b0,a1,b1,offset,u0,v0,u1,v1);
+        Vertex[] vertices=vertices(direction,a0,b0,a1,b1, FurnitureRenderLayers.offset(offset),u0,v0,u1,v1);
         int[] intData=new int[32];
         int color=color(tint,shade);
         int normal=packNormal(direction);

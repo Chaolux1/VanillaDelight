@@ -39,7 +39,7 @@ public class FurnitureDefintionJsonParser {
         if(jsonObject.has("sections")) {
             for(JsonElement element : GsonHelper.getAsJsonArray(jsonObject,"sections")) {
                 JsonObject section=element.getAsJsonObject();
-                builder.section(new FurnitureSection(GsonHelper.getAsString(section,"id"),GsonHelper.getAsString(section,"material"),aabb(section),stringSet(section,"styles"),GsonHelper.getAsInt(section,"priority",0)));
+                builder.section(new FurnitureSection(GsonHelper.getAsString(section,"id"),GsonHelper.getAsString(section,"material"),aabb(section),stringSet(section,"styles"),GsonHelper.getAsInt(section,"priority",0),GsonHelper.getAsBoolean(section,"functions",false)));
             }
         }
         if(jsonObject.has("parts")) {

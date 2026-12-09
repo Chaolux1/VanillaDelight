@@ -1,0 +1,17 @@
+{
+  "furniture": "vanilladelight:modular_stove",
+  "material": {
+    "body": "minecraft:hopper"
+  },
+  "tick": {
+    "delay": 8,
+    "interaction": [
+      {
+        "type": "vanilladelight:set_cooking_slot",
+        "from": "nearby.back",
+        "name": "registry",
+        "value": 1
+      }
+    ]
+  }
+}

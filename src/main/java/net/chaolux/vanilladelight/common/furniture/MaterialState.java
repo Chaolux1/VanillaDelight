@@ -75,6 +75,7 @@ public record MaterialState(ResourceLocation resourceLocation, Map<String,String
         BlockState blockState=this.state();
         ItemStack itemStack=new ItemStack(blockState.getBlock());
         if(itemStack.isEmpty() || itemStack.is(Items.AIR)) return ItemStack.EMPTY;
+        if(blockState == blockState.getBlock().defaultBlockState()) return itemStack;
         if(!this.properties.isEmpty()) itemStack.set(DataComponents.BLOCK_STATE,new BlockItemStateProperties(this.properties));
         return itemStack;
     }

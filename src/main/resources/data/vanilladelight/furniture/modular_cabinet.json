@@ -129,7 +129,8 @@
         16.01,
         16.0
       ],
-      "priority": 20
+      "priority": 20,
+      "functions": true
     },
     {
       "id": "body",

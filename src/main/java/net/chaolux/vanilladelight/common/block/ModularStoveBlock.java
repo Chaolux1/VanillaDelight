@@ -1,7 +1,10 @@
 package net.chaolux.vanilladelight.common.block;
 
+import net.chaolux.vanilladelight.api.furniture.FurnitureSection;
+import net.chaolux.vanilladelight.api.furniture.virtual.VirtualBlock;
 import net.chaolux.vanilladelight.common.block.entity.CommonStoveBlockEntity;
 import net.chaolux.vanilladelight.common.block.entity.ModularStoveBlockEntity;
+import net.chaolux.vanilladelight.common.furniture.FurnitureAppearance;
 import net.chaolux.vanilladelight.common.furniture.FurnitureDefintionProvider;
 import net.chaolux.vanilladelight.common.furniture.FurnitureInteractionHandler;
 import net.chaolux.vanilladelight.common.furniture.ModularStoveFireStyle;
@@ -20,10 +23,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import org.jetbrains.annotations.Nullable;
 import vectorwing.farmersdelight.common.registry.ModSounds;
+
+import java.util.Optional;
 
 public class ModularStoveBlock extends CommonStoveBlock implements FurnitureDefintionProvider {
     private final ResourceLocation resourceLocation;
@@ -45,7 +52,7 @@ public class ModularStoveBlock extends CommonStoveBlock implements FurnitureDefi
 
     @Override
     public ItemInteractionResult useItemOn(ItemStack itemStack, BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult) {
-        InteractionResult interactionResult=FurnitureInteractionHandler.use(blockState,level,blockPos,player,interactionHand,blockHitResult);
+        InteractionResult interactionResult=use(blockState,level,blockPos,player,interactionHand,blockHitResult);
         if(interactionResult != InteractionResult.PASS) return ModularFurnitureBlock.toItemInteractionResult(interactionResult,level.isClientSide);
         return super.useItemOn(itemStack,blockState,level,blockPos,player,interactionHand,blockHitResult);
     }
@@ -92,11 +99,31 @@ public class ModularStoveBlock extends CommonStoveBlock implements FurnitureDefi
 
     @Override
     public BlockState playerWillDestroy(Level level,BlockPos blockPos,BlockState blockState,Player player) {
-        if(!level.isClientSide && !player.getAbilities().instabuild) {
-            BlockEntity blockEntity=level.getBlockEntity(blockPos);
-            if(blockEntity instanceof ModularStoveBlockEntity modularStoveBlockEntity) modularStoveBlockEntity.dropInstallMaterial();
-        }
+        if(!level.isClientSide && level.getBlockEntity(blockPos) instanceof ModularStoveBlockEntity modularStoveBlockEntity) modularStoveBlockEntity.setRemove(player.getAbilities().instabuild);
        return super.playerWillDestroy(level,blockPos,blockState,player);
+    }
+
+    @Override
+    public InteractionResult useWithoutItem(BlockState blockState,Level level,BlockPos blockPos,Player player,BlockHitResult blockHitResult) {
+        InteractionResult interactionResult=use(blockState,level,blockPos,player,InteractionHand.MAIN_HAND,blockHitResult);
+        return interactionResult != InteractionResult.PASS ? interactionResult : super.useWithoutItem(blockState,level,blockPos,player,blockHitResult);
+    }
+
+    @Override
+    public void onRemove(BlockState blockState,Level level,BlockPos blockPos,BlockState state,boolean value) {
+        if(!blockState.is(state.getBlock()) && !level.isClientSide && level.getBlockEntity(blockPos) instanceof ModularStoveBlockEntity modularStoveBlockEntity) modularStoveBlockEntity.dropInstallMaterial();
+        super.onRemove(blockState,level,blockPos,state,value);
+    }
+
+    @Override
+    @Nullable
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState blockState, BlockEntityType<T> tBlockEntityType) {
+        BlockEntityTicker<T> tBlockEntityTicker=super.getTicker(level,blockState,tBlockEntityType);
+        if(level.isClientSide || tBlockEntityType != ModBlockEntityTypes.MODULAR_STOVE.get()) return tBlockEntityTicker;
+        return (levels,blockPos,state,entityType) -> {
+            if(entityType instanceof ModularStoveBlockEntity modularStoveBlockEntity) modularStoveBlockEntity.tick();
+            if(tBlockEntityTicker != null) tBlockEntityTicker.tick(levels,blockPos,state,entityType);
+        };
     }
 
     private void spawnFlame(Level level,double x,double y,double z,ModularStoveFireStyle modularStoveFireStyle,long tick,int seed) {
@@ -116,6 +143,24 @@ public class ModularStoveBlock extends CommonStoveBlock implements FurnitureDefi
         BlockEntity blockEntity=level.getBlockEntity(blockPos);
         if(blockEntity instanceof ModularStoveBlockEntity modularStoveBlockEntity) return ModularStoveFireStyle.fromId(modularStoveBlockEntity.getFurnitureAppearance().style());
         return ModularStoveFireStyle.ORANGE;
+    }
+
+    private InteractionResult use(BlockState blockState,Level level,BlockPos blockPos,Player player,InteractionHand interactionHand,BlockHitResult blockHitResult) {
+        InteractionResult interactionResult=FurnitureInteractionHandler.use(blockState,level,blockPos,player,interactionHand,blockHitResult);
+        if(interactionResult != InteractionResult.PASS) return interactionResult;
+        if(level.getBlockEntity(blockPos) instanceof ModularStoveBlockEntity modularStoveBlockEntity) {
+            FurnitureAppearance furnitureAppearance=modularStoveBlockEntity.getFurnitureAppearance();
+            Optional<FurnitureSection> furnitureSectionOptional=FurnitureInteractionHandler.resolveSection(blockState,blockPos,blockHitResult,furnitureAppearance,furnitureAppearance.definition());
+            if(furnitureSectionOptional.isPresent()) {
+                if(level.isClientSide && !player.isShiftKeyDown() && interactionHand == InteractionHand.MAIN_HAND && blockHitResult.getDirection().getAxis().isHorizontal()) {
+                    VirtualBlock virtualBlock=modularStoveBlockEntity.virtualBlockEntity().get("body");
+                    if(virtualBlock != null && virtualBlock.isCurrent() && virtualBlock.isMenu()) return InteractionResult.SUCCESS;
+                }
+                InteractionResult result=modularStoveBlockEntity.behaviorBlockEntity().use(furnitureSectionOptional.get().material(),player,interactionHand,blockHitResult);
+                if(result != InteractionResult.PASS) return result;
+            }
+        }
+        return InteractionResult.PASS;
     }
 
     private record ArcParticle(double horizontal,double vertical) {
