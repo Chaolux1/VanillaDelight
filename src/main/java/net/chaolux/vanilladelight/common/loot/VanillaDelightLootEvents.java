@@ -1,5 +1,6 @@
 package net.chaolux.vanilladelight.common.loot;
 
+import net.chaolux.vanilladelight.Config;
 import net.chaolux.vanilladelight.registry.item.ModItems;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -19,12 +20,14 @@ public class VanillaDelightLootEvents {
 
     @SubscribeEvent
     public static void onLootTable(LootTableLoadEvent event) {
-        addItem(event,new ResourceLocation("minecraft","chests/simple_dungeon"),"vanilladelight_spiral_pattern", ModItems.SPIRAL_CUTTING_BOARD_PATTERN,PATTERN);
-        addItem(event,new ResourceLocation("minecraft","chests/abandoned_mineshaft"),"vanilladelight_lines_pattern", ModItems.LINES_CUTTING_BOARD_PATTERN,PATTERN);
-        addItem(event,new ResourceLocation("minecraft","chests/desert_pyramid"),"vanilladelight_tiles_pattern", ModItems.TILES_CUTTING_BOARD_PATTERN,PATTERN);
-        addItem(event,new ResourceLocation("minecraft","chests/stronghold_library"),"vanilladelight_diamond_pattern", ModItems.DIAMOND_CUTTING_BOARD_PATTERN,PATTERN);
-        addItem(event,new ResourceLocation("minecraft","chests/woodland_mansion"),"vanilladelight_frame_pattern", ModItems.FRAME_CUTTING_BOARD_PATTERN,PATTERN);
-        addItem(event,new ResourceLocation("minecraft","entities/panda"),"vanilladelight_music_disc", ModItems.MUSIC_DISC_ANEW,0.025f);
+        if (Config.GENERATE_CUTTING_BOARD_PATTERN.get()) {
+            addItem(event, new ResourceLocation("minecraft", "chests/simple_dungeon"), "vanilladelight_spiral_pattern", ModItems.SPIRAL_CUTTING_BOARD_PATTERN, PATTERN);
+            addItem(event, new ResourceLocation("minecraft", "chests/abandoned_mineshaft"), "vanilladelight_lines_pattern", ModItems.LINES_CUTTING_BOARD_PATTERN, PATTERN);
+            addItem(event, new ResourceLocation("minecraft", "chests/desert_pyramid"), "vanilladelight_tiles_pattern", ModItems.TILES_CUTTING_BOARD_PATTERN, PATTERN);
+            addItem(event, new ResourceLocation("minecraft", "chests/stronghold_library"), "vanilladelight_diamond_pattern", ModItems.DIAMOND_CUTTING_BOARD_PATTERN, PATTERN);
+            addItem(event, new ResourceLocation("minecraft", "chests/woodland_mansion"), "vanilladelight_frame_pattern", ModItems.FRAME_CUTTING_BOARD_PATTERN, PATTERN);
+            addItem(event, new ResourceLocation("minecraft", "entities/panda"), "vanilladelight_music_disc", ModItems.MUSIC_DISC_ANEW, 0.025f);
+        }
     }
 
     private static void addItem(LootTableLoadEvent lootTableLoadEvent, ResourceLocation resourceLocation, String string, RegistryObject<Item> itemRegistryObject,float value) {

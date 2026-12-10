@@ -24,7 +24,7 @@ public abstract class ServerGamePacketListenerImplMixin {
         }
         VirtualBlock virtualBlock= VirtualMenu.get(player.containerMenu);
         if(virtualBlock == null) {
-            runnable.run();;
+            runnable.run();
             return;
         }
         if(!VirtualMenu.is(virtualBlock,player)) {
