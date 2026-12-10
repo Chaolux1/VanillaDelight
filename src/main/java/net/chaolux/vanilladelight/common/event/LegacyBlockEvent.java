@@ -1,5 +1,6 @@
 package net.chaolux.vanilladelight.common.event;
 
+import net.chaolux.vanilladelight.Config;
 import net.chaolux.vanilladelight.common.utility.LegacyBlockInfo;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
@@ -13,7 +14,7 @@ public class LegacyBlockEvent {
     @SubscribeEvent
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         Player player=event.getEntity();
-        if(player.level().isClientSide) return;
+        if(player.level().isClientSide || !Config.SHOW_LEGACY.get()) return;
         CompoundTag compoundTag=player.getPersistentData();
         CompoundTag tag=compoundTag.getCompound(Player.PERSISTED_NBT_TAG);
         if(tag.getBoolean(LegacyBlockInfo.VERSION_KEY)) return;
